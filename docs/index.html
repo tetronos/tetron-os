@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="images/icon.svg">
-<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>try{var t=localStorage.getItem("theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){}</script>
 <title>TetronOS: a Linux desktop made of text, on Debian or NixOS</title>
 <meta name="description" content="TetronOS is a Linux system with no X11 and no Wayland: a truecolor kmscon console, the tetron-wm terminal desktop, the tetron mesh VPN and a terminal web browser. Two flavors: Debian 13 with signed apt packages, and NixOS declared in one flake.">
 <style>
