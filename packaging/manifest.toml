@@ -170,6 +170,15 @@ smoke = "kmscon --version"
 build = "kmscon/build-in-container.sh"
 
 [[package]]
+name = "vtium"
+kind = "source"
+version = "0.1.0~alpha.12"
+revision = "1tetronos1"
+arch = "amd64"
+smoke = "vtium --version"
+build = "vtium/build-in-container.sh"
+
+[[package]]
 name = "tetronos-nerd-font-symbols"
 kind = "release"
 version = "0.15.0"

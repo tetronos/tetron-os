@@ -483,6 +483,43 @@ class KmsconTouchpadTap(Requirement):
     ignored, maybe later)."""
 
 
+class VtiumPackage(Requirement):
+    """TetronOS builds the VTium console (https://github.com/vtium/vtium, MIT, Rust, DRM
+    console with Kitty and sixel pictures) as the deb vtium (manifest kind = "source",
+    packaging/vtium/build-in-container.sh in a debian:trixie container). The build takes the
+    upstream release source tarball and vendor archive, both pinned by SHA-256 in the script,
+    builds the crates --frozen with the Rust version the tarball pins (rustup), and stages
+    with upstream's packaging target (make install DESTDIR PREFIX=/usr), which ships no file
+    a kmscon package owns, plus make install-terminfo (xterm-vtium, vtium). Features: images,
+    logind, split, gpu. gpu loads libEGL and libgbm at run time (dlopen) and adds no Depends
+    (they are Suggests). The GPU is used only by explicit choice, never because one was
+    detected (USER 2026-11-29: the GPU may be kept for local models): the build passes
+    HWACCEL=off, nothing turns hwaccel on automatically, and with it off vtium never loads
+    libEGL or libgbm nor opens a render node (drawing.rs gpu_source, ADR-1303 D9). Only the
+    user turns it on (hwaccel = on in /etc/vtium/vtium.conf, from Settings or the installer,
+    both default off). The deb is packed with
+    dpkg-deb --root-owner-group and the build fails if any file is not root/root: vtium
+    refuses a /usr/bin/vtium-image owned by another user, and PNG Kitty images then fail
+    silently (the 2026-11-29 VM spike). postinst runs systemd-sysusers for vtium-image.conf
+    and vtium-split.conf. Version 0.1.0~alpha.12-1tetronos1 (the tilde sorts the alpha
+    below a later 0.1.0). Installing the package changes no console: tetronos-console
+    chooses which console runs on tty1. Plan: DO-NOT-COMMIT/PLAN_TetronOS_VTium_default_console_and_kitty_images.md."""
+
+
+class VtiumTouchpadTap(Requirement):
+    """The vtium of TetronOS taps, as its kmscon does (KmsconTouchpadTap): the patch
+    packaging/vtium/patches/0001-touchpad-tap-to-click.patch (branch tetronos-tap of the
+    vtium clone in build/vtium-spike/vtium) adds the key touchpad-tap (off by default in the
+    source). A touch of less than 200 ms that moves less than 1/40 of the pad and presses no
+    physical button clicks: one finger left, two right, three middle; a second touch within
+    300 ms of a one finger tap holds the left button (drag, or a double click). With the key
+    on, BTN_TOOL_DOUBLETAP and TRIPLETAP are no middle button press on a touchpad (upstream
+    maps them to middle). The patch regenerates upstream's generated files (docs/config.md,
+    vtium.conf.example, vtium.conf.5) and its example size budget. pointer::tap_tests checks
+    the clicks with synthetic events. tetronos-console turns the key on in
+    /etc/vtium/vtium.conf. Not sent upstream unless USER asks (as with kmscon)."""
+
+
 class TetronosInstallPackage(Requirement):
     """The installer ships as the deb tetronos-install, a release asset of
     tetronos/tetronos-install pinned in the manifest (kind deb, arch amd64):

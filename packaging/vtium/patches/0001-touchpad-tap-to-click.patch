@@ -1,0 +1,639 @@
+Touchpad tap-to-click (touchpad-tap), ported from TetronOS's kmscon patch.
+
+A touch of less than 200 ms that moves less than 1/40 of the pad and presses no physical button is a click: one finger left, two fingers right, three fingers middle (from the BTN_TOOL_* state). A second touch within 300 ms of a one finger tap holds the left button: slide to drag, lift for a double click. With the key on, BTN_TOOL_DOUBLETAP and TRIPLETAP no longer send a middle button press on a touchpad. Off by default; TetronOS turns it on in /etc/vtium/vtium.conf. Key table, notes, docs/config.md, vtium.conf.example and vtium.conf.5 regenerated (EXAMPLE_ROOM 531 to 475). pointer::tap_tests feeds synthetic touchpad events through Pointer.
+
+Upstream v0.1.0-alpha.12. Branch tetronos-tap of ~/code/tetron-os/build/vtium-spike/vtium.
+---
+diff --git a/crates/vtium-platform/src/input.rs b/crates/vtium-platform/src/input.rs
+index aa2d642..f718803 100644
+--- a/crates/vtium-platform/src/input.rs
++++ b/crates/vtium-platform/src/input.rs
+@@ -79,6 +79,8 @@ pub struct InputConfig {
+     /// `pointer-hide-timeout`: the pointer hides after this long without
+     /// a frame; `None` never hides it.
+     pub pointer_hide: Option<Duration>,
++    /// `touchpad-tap`: a short touch on a touchpad clicks.
++    pub touchpad_tap: bool,
+ }
+ 
+ impl Default for InputConfig {
+@@ -101,6 +103,16 @@ impl InputConfig {
+             repeat_rate: Duration::from_millis(ms(repeat_rate_ms, 50).into()),
+             mouse,
+             pointer_hide: Some(POINTER_HIDE),
++            touchpad_tap: false,
++        }
++    }
++
++    /// This configuration with touchpad tap-to-click on or off.
++    #[must_use]
++    pub const fn with_touchpad_tap(self, tap: bool) -> InputConfig {
++        InputConfig {
++            touchpad_tap: tap,
++            ..self
+         }
+     }
+ 
+@@ -799,7 +811,13 @@ impl<O: Open + 'static> Input<O> {
+                         self.queue.push(from, rescue, InputEvent::Release(key));
+                     }
+                 }
+-                if let (Some(p), true) = (probed.pointer.button(ev.code, ev.value, now), pointer) {
++                let tap = self.config.touchpad_tap;
++                if let (Some(p), true) =
++                    (probed.pointer.button(ev.code, ev.value, now, tap), pointer)
++                {
++                    self.queue.push(from, false, InputEvent::Pointer(p));
++                }
++                if let (Some(p), true) = (probed.pointer.take_tap_release(), pointer) {
+                     self.queue.push(from, false, InputEvent::Pointer(p));
+                 }
+             }
+diff --git a/crates/vtium-platform/src/input/pointer.rs b/crates/vtium-platform/src/input/pointer.rs
+index 7dfcc96..e0d4347 100644
+--- a/crates/vtium-platform/src/input/pointer.rs
++++ b/crates/vtium-platform/src/input/pointer.rs
+@@ -5,13 +5,33 @@ use std::time::{Duration, Instant};
+ 
+ use super::{Button, PointerEvent};
+ use crate::ioctl::{
+-    ABS_X, ABS_Y, BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, BTN_TOOL_DOUBLETAP, BTN_TOOL_TRIPLETAP,
+-    BTN_TOUCH, REL_WHEEL, REL_X, REL_Y,
++    ABS_X, ABS_Y, BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, BTN_TOOL_DOUBLETAP, BTN_TOOL_FINGER,
++    BTN_TOOL_TRIPLETAP, BTN_TOUCH, REL_WHEEL, REL_X, REL_Y,
+ };
+ 
+ /// Two left presses closer than this are a double click.
+ pub(crate) const DOUBLE_CLICK: Duration = Duration::from_millis(500);
+ 
++/// `touchpad-tap`: a touch shorter than this is a tap (libinput uses 180 ms).
++pub(crate) const TAP_TIME: Duration = Duration::from_millis(200);
++/// A tap moves less than the axis's range over this.
++const TAP_MOVE_DIV: i32 = 40;
++/// A second touch this soon after a one finger tap holds the left button:
++/// a drag, or a double click when it lifts without moving.
++pub(crate) const TAP_DRAG: Duration = Duration::from_millis(300);
++
++/// A touch on a touchpad that may still become a tap.
++#[derive(Clone, Copy, Debug)]
++struct Touch {
++    start: Instant,
++    /// The most fingers seen during the touch, 1 to 3.
++    fingers: u8,
++    /// The first raw position on each axis.
++    first: (Option<i32>, Option<i32>),
++    /// It moved too far or pressed a physical button.
++    spoiled: bool,
++}
++
+ /// What moves the pointer.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(crate) enum Kind {
+@@ -60,6 +80,15 @@ pub(crate) struct Pointer {
+     pub(crate) range_y: Range,
+     held: Option<Button>,
+     last_click: Option<Instant>,
++    /// `BTN_TOOL_FINGER`, `DOUBLETAP` and `TRIPLETAP` down now, bits 0 to 2.
++    tools: u8,
++    touch: Option<Touch>,
++    /// When the last one finger tap clicked, for a tap-and-drag.
++    last_tap: Option<Instant>,
++    /// The left button is held for a tap-and-drag.
++    dragging: bool,
++    /// A tap's release, sent right after its press.
++    tap_release: Option<PointerEvent>,
+ }
+ 
+ impl Pointer {
+@@ -77,9 +106,110 @@ impl Pointer {
+             range_y: Range::default(),
+             held: None,
+             last_click: None,
++            tools: 0,
++            touch: None,
++            last_tap: None,
++            dragging: false,
++            tap_release: None,
+         }
+     }
+ 
++    /// The release of the tap [`Pointer::button`] just pressed.
++    pub(crate) fn take_tap_release(&mut self) -> Option<PointerEvent> {
++        self.tap_release.take()
++    }
++
++    /// Fingers down now, from the `BTN_TOOL_*` state.
++    fn fingers(&self) -> u8 {
++        match self.tools {
++            t if t & 4 != 0 => 3,
++            t if t & 2 != 0 => 2,
++            t if t & 1 != 0 => 1,
++            _ => 0,
++        }
++    }
++
++    /// A left press: a double click when soon after the last.
++    fn left_press(&mut self, now: Instant) -> bool {
++        let double = self
++            .last_click
++            .is_some_and(|last| now.saturating_duration_since(last) < DOUBLE_CLICK);
++        self.last_click = Some(now);
++        double
++    }
++
++    /// A touch's raw position on one axis: past a fortieth of the range
++    /// from where it started, it is no tap.
++    fn track(&mut self, x_axis: bool, value: i32) {
++        let range = if x_axis { self.range_x } else { self.range_y };
++        let Some(t) = self.touch.as_mut() else { return };
++        let first = if x_axis {
++            &mut t.first.0
++        } else {
++            &mut t.first.1
++        };
++        let span = range.max.saturating_sub(range.min);
++        let limit = if span > 0 { span / TAP_MOVE_DIV } else { 50 };
++        match *first {
++            None => *first = Some(value),
++            Some(f) if value.abs_diff(f) > limit.unsigned_abs() => t.spoiled = true,
++            Some(_) => {}
++        }
++    }
++
++    /// `BTN_TOUCH` on a touchpad with `touchpad-tap`: the start or end of
++    /// a touch, which may click.
++    fn tap_touch(&mut self, pressed: bool, now: Instant) -> Option<PointerEvent> {
++        let press = |button, double_click| PointerEvent::Button {
++            button,
++            pressed: true,
++            double_click,
++        };
++        let release = |button| PointerEvent::Button {
++            button,
++            pressed: false,
++            double_click: false,
++        };
++        if pressed {
++            let fingers = self.fingers();
++            let follow = self
++                .last_tap
++                .take()
++                .is_some_and(|last| now.saturating_duration_since(last) < TAP_DRAG);
++            if follow && fingers <= 1 {
++                self.touch = None;
++                self.dragging = true;
++                self.held = Some(Button::Left);
++                let double = self.left_press(now);
++                return Some(press(Button::Left, double));
++            }
++            self.touch = Some(Touch {
++                start: now,
++                fingers: fingers.max(1),
++                first: (None, None),
++                spoiled: false,
++            });
++            return None;
++        }
++        if std::mem::take(&mut self.dragging) {
++            self.held = None;
++            return Some(release(Button::Left));
++        }
++        let t = self.touch.take()?;
++        if t.spoiled || now.saturating_duration_since(t.start) >= TAP_TIME {
++            return None;
++        }
++        let button = match t.fingers {
++            3.. => Button::Middle,
++            2 => Button::Right,
++            _ => Button::Left,
++        };
++        let double = button == Button::Left && self.left_press(now);
++        self.last_tap = (button == Button::Left).then_some(now);
++        self.tap_release = Some(release(button));
++        Some(press(button, double))
++    }
++
+     /// The device closed, as the devices sleep: a button down now may come
+     /// up while it is closed, so none is held when it opens again; and a
+     /// finger on a touchpad may move, so its next position is the origin
+@@ -119,6 +249,9 @@ impl Pointer {
+     /// where it is; a touchscreen or a virtual mouse puts it where the axis
+     /// says, scaled to the screen.
+     pub(crate) fn abs(&mut self, code: u16, value: i32, max: (i32, i32)) -> Option<PointerEvent> {
++        if self.touch.is_some() && matches!(code, ABS_X | ABS_Y) {
++            self.track(code == ABS_X, value);
++        }
+         match code {
+             ABS_X => {
+                 let (range, max) = (self.range_x, max.0);
+@@ -136,23 +269,51 @@ impl Pointer {
+     }
+ 
+     /// `EV_KEY` for a button: press and release, a left press soon after
+-    /// the last a double click, and a touch starting or ending.
+-    pub(crate) fn button(&mut self, code: u16, value: i32, now: Instant) -> Option<PointerEvent> {
++    /// the last a double click, and a touch starting or ending. With `tap`
++    /// (`touchpad-tap`) on a touchpad, a short touch that does not move
++    /// clicks: one finger left, two right, three middle, and the two and
++    /// three finger states are no middle button. The release of a tap's
++    /// click follows from [`Pointer::take_tap_release`].
++    pub(crate) fn button(
++        &mut self,
++        code: u16,
++        value: i32,
++        now: Instant,
++        tap: bool,
++    ) -> Option<PointerEvent> {
+         if value > 1 {
+             return None;
+         }
+         let pressed = value == 1;
+-        let (button, double_click) = match code {
+-            BTN_LEFT => {
+-                let double = pressed
+-                    && self
+-                        .last_click
+-                        .is_some_and(|last| now.saturating_duration_since(last) < DOUBLE_CLICK);
++        let tap = tap && self.kind == Kind::Touchpad;
++        if tap {
++            let bit = match code {
++                BTN_TOOL_FINGER => 1,
++                BTN_TOOL_DOUBLETAP => 2,
++                BTN_TOOL_TRIPLETAP => 4,
++                _ => 0,
++            };
++            if bit != 0 {
+                 if pressed {
+-                    self.last_click = Some(now);
++                    self.tools |= bit;
++                } else {
++                    self.tools &= !bit;
++                }
++                let fingers = self.fingers();
++                if let Some(t) = self.touch.as_mut() {
++                    t.fingers = t.fingers.max(fingers);
+                 }
+-                (Button::Left, double)
++                return None;
++            }
++            if pressed
++                && matches!(code, BTN_LEFT | BTN_RIGHT | BTN_MIDDLE)
++                && let Some(t) = self.touch.as_mut()
++            {
++                t.spoiled = true;
+             }
++        }
++        let (button, double_click) = match code {
++            BTN_LEFT => (Button::Left, pressed && self.left_press(now)),
+             BTN_RIGHT => (Button::Right, false),
+             BTN_MIDDLE | BTN_TOOL_DOUBLETAP | BTN_TOOL_TRIPLETAP => (Button::Middle, false),
+             BTN_TOUCH => {
+@@ -161,7 +322,11 @@ impl Pointer {
+                     self.sync_x = true;
+                     self.sync_y = true;
+                 }
+-                return None;
++                return if tap {
++                    self.tap_touch(pressed, now)
++                } else {
++                    None
++                };
+             }
+             _ => return None,
+         };
+@@ -218,3 +383,183 @@ fn axis(
+     }
+     Some(())
+ }
++
++#[cfg(test)]
++mod tap_tests {
++    use super::*;
++
++    const RANGE: Range = Range { min: 0, max: 4000 };
++    const MAX: (i32, i32) = (1919, 1079);
++
++    fn pad() -> Pointer {
++        let mut p = Pointer::new(Kind::Touchpad);
++        p.range_x = RANGE;
++        p.range_y = RANGE;
++        p
++    }
++
++    fn press(button: Button, double_click: bool) -> Option<PointerEvent> {
++        Some(PointerEvent::Button {
++            button,
++            pressed: true,
++            double_click,
++        })
++    }
++
++    fn release(button: Button) -> Option<PointerEvent> {
++        Some(PointerEvent::Button {
++            button,
++            pressed: false,
++            double_click: false,
++        })
++    }
++
++    /// One touch: `tool` held, moved by `dx` raw units, lifted after `ms`.
++    /// Returns the events of the lift and the tap's release.
++    fn touch(
++        p: &mut Pointer,
++        t0: Instant,
++        tool: u16,
++        dx: i32,
++        ms: u64,
++    ) -> (Option<PointerEvent>, Option<PointerEvent>) {
++        assert_eq!(p.button(tool, 1, t0, true), None);
++        assert_eq!(p.button(BTN_TOUCH, 1, t0, true), None);
++        p.abs(ABS_X, 1000, MAX);
++        p.abs(ABS_X, 1000 + dx, MAX);
++        let t1 = t0 + Duration::from_millis(ms);
++        assert_eq!(p.button(tool, 0, t1, true), None);
++        let lift = p.button(BTN_TOUCH, 0, t1, true);
++        (lift, p.take_tap_release())
++    }
++
++    #[test]
++    fn one_two_three_fingers_click_left_right_middle() {
++        let t = Instant::now();
++        assert_eq!(
++            touch(&mut pad(), t, BTN_TOOL_FINGER, 0, 50),
++            (press(Button::Left, false), release(Button::Left))
++        );
++        assert_eq!(
++            touch(&mut pad(), t, BTN_TOOL_DOUBLETAP, 0, 50),
++            (press(Button::Right, false), release(Button::Right))
++        );
++        assert_eq!(
++            touch(&mut pad(), t, BTN_TOOL_TRIPLETAP, 0, 50),
++            (press(Button::Middle, false), release(Button::Middle))
++        );
++    }
++
++    #[test]
++    fn second_finger_landing_later_makes_it_a_right_click() {
++        let mut p = pad();
++        let t = Instant::now();
++        p.button(BTN_TOOL_FINGER, 1, t, true);
++        p.button(BTN_TOUCH, 1, t, true);
++        p.button(BTN_TOOL_FINGER, 0, t, true);
++        assert_eq!(
++            p.button(BTN_TOOL_DOUBLETAP, 1, t, true),
++            None,
++            "no middle press"
++        );
++        p.button(BTN_TOOL_DOUBLETAP, 0, t, true);
++        assert_eq!(
++            p.button(BTN_TOUCH, 0, t + Duration::from_millis(80), true),
++            press(Button::Right, false)
++        );
++    }
++
++    #[test]
++    fn long_moved_or_clicked_touch_is_no_tap() {
++        let t = Instant::now();
++        assert_eq!(
++            touch(&mut pad(), t, BTN_TOOL_FINGER, 0, 250),
++            (None, None),
++            "too long"
++        );
++        assert_eq!(
++            touch(&mut pad(), t, BTN_TOOL_FINGER, 200, 50),
++            (None, None),
++            "moved past 1/40"
++        );
++        assert_eq!(
++            touch(&mut pad(), t, BTN_TOOL_FINGER, 50, 50).0,
++            press(Button::Left, false),
++            "small wobble is a tap"
++        );
++        let mut p = pad();
++        p.button(BTN_TOUCH, 1, t, true);
++        assert_eq!(p.button(BTN_LEFT, 1, t, true), press(Button::Left, false));
++        assert_eq!(p.button(BTN_LEFT, 0, t, true), release(Button::Left));
++        assert_eq!(
++            p.button(BTN_TOUCH, 0, t, true),
++            None,
++            "the physical click already clicked"
++        );
++    }
++
++    #[test]
++    fn tap_then_touch_drags_and_double_clicks() {
++        let mut p = pad();
++        let t = Instant::now();
++        assert_eq!(
++            touch(&mut p, t, BTN_TOOL_FINGER, 0, 50).0,
++            press(Button::Left, false)
++        );
++        let t2 = t + Duration::from_millis(200);
++        p.button(BTN_TOOL_FINGER, 1, t2, true);
++        assert_eq!(
++            p.button(BTN_TOUCH, 1, t2, true),
++            press(Button::Left, true),
++            "held: drag or double click"
++        );
++        assert!(matches!(
++            p.abs(ABS_X, 3000, MAX),
++            Some(PointerEvent::Moved {
++                held: Some(Button::Left),
++                ..
++            })
++        ));
++        p.button(BTN_TOOL_FINGER, 0, t2, true);
++        assert_eq!(
++            p.button(BTN_TOUCH, 0, t2 + Duration::from_millis(900), true),
++            release(Button::Left)
++        );
++        assert_eq!(p.take_tap_release(), None);
++    }
++
++    #[test]
++    fn late_second_touch_is_a_new_tap() {
++        let mut p = pad();
++        let t = Instant::now();
++        touch(&mut p, t, BTN_TOOL_FINGER, 0, 50);
++        let (lift, _) = touch(
++            &mut p,
++            t + Duration::from_millis(700),
++            BTN_TOOL_FINGER,
++            0,
++            50,
++        );
++        assert_eq!(lift, press(Button::Left, false));
++    }
++
++    #[test]
++    fn without_tap_nothing_changes() {
++        let mut p = pad();
++        let t = Instant::now();
++        p.button(BTN_TOOL_FINGER, 1, t, false);
++        assert_eq!(p.button(BTN_TOUCH, 1, t, false), None);
++        assert_eq!(p.button(BTN_TOUCH, 0, t, false), None);
++        assert_eq!(
++            p.button(BTN_TOOL_DOUBLETAP, 1, t, false),
++            press(Button::Middle, false)
++        );
++        let mut m = Pointer::new(Kind::Mouse);
++        assert_eq!(
++            m.button(BTN_TOUCH, 1, t, true),
++            None,
++            "tap is a touchpad's alone"
++        );
++        assert_eq!(m.button(BTN_TOUCH, 0, t, true), None);
++    }
++}
+diff --git a/crates/vtium-settings/src/keys.rs b/crates/vtium-settings/src/keys.rs
+index 3a6b7d4..f057157 100644
+--- a/crates/vtium-settings/src/keys.rs
++++ b/crates/vtium-settings/src/keys.rs
+@@ -1290,6 +1290,17 @@ pub const NATURAL_SCROLLING: Key = Key {
+            [docs] This includes the arrow keys vtium sends in full-screen programs (mode 1007). Ctrl with the wheel turned up still zooms in.",
+ };
+ 
++pub const TOUCHPAD_TAP: Key = Key {
++    name: "touchpad-tap",
++    short: None,
++    kind: Kind::Switch,
++    default: Default::Switch(false),
++    scope: Scope::Anywhere,
++    levels: TOP,
++    what: "Tap a touchpad to click.\n\n\
++           [docs] A short touch that does not move clicks: one finger is a left click, two fingers a right click and three fingers a middle click. A second touch within 300 ms of a one finger tap holds the left button: slide to drag, lift without moving for a double click. Off, a touchpad clicks with its button alone.",
++};
++
+ pub const POINTER_CHAR: Key = Key {
+     name: "pointer-char",
+     short: None,
+@@ -2131,7 +2142,7 @@ pub const LOGIN_IMAGE_SCALE: Key = Key {
+ 
+ /// Every key, in the order the generated files list them. A static, so
+ /// each use reads the one table instead of a copy of it.
+-pub static KEYS: [Key; 143] = [
++pub static KEYS: [Key; 144] = [
+     CONFIGDIR,
+     HELP,
+     VERSION,
+@@ -2206,6 +2217,7 @@ pub static KEYS: [Key; 143] = [
+     XKB_REPEAT_RATE,
+     MOUSE,
+     NATURAL_SCROLLING,
++    TOUCHPAD_TAP,
+     SOFT_CURSOR,
+     POINTER_CHAR,
+     POINTER_THEME,
+@@ -2418,6 +2430,7 @@ pub const SECTIONS: [Section; 11] = [
+                 keys: &[
+                     &MOUSE,
+                     &NATURAL_SCROLLING,
++                    &TOUCHPAD_TAP,
+                     &SOFT_CURSOR,
+                     &POINTER_CHAR,
+                     &POINTER_THEME,
+diff --git a/crates/vtium-settings/src/keys/notes.rs b/crates/vtium-settings/src/keys/notes.rs
+index 99acc6e..575086e 100644
+--- a/crates/vtium-settings/src/keys/notes.rs
++++ b/crates/vtium-settings/src/keys/notes.rs
+@@ -307,6 +307,7 @@ pub static NOTES: [Note; KEYS.len()] = [
+         "vtium",
+         "kmscon's `natural-scrolling` key",
+     ),
++    note(TOUCHPAD_TAP, "vtium-platform", "kmscon's `touchpad-tap` key in TetronOS's kmscon"),
+     note(
+         POINTER_CHAR,
+         "vtium-render",
+diff --git a/crates/vtium/install/vtium.conf.example b/crates/vtium/install/vtium.conf.example
+index 0e4f0ca..02a87a9 100644
+--- a/crates/vtium/install/vtium.conf.example
++++ b/crates/vtium/install/vtium.conf.example
+@@ -367,6 +367,7 @@
+ 
+ ## mouse: Use mice, touchpads and touchscreens.
+ ## natural-scrolling: Reverse the mouse wheel.
++## touchpad-tap: Tap a touchpad to click.
+ #
+ ## soft-cursor: Draw the mouse pointer in software on every display, never
+ ## with the display's hardware cursor.
+@@ -388,6 +389,7 @@
+ 
+ #mouse
+ #no-natural-scrolling
++#no-touchpad-tap
+ #no-soft-cursor
+ #pointer-char=
+ #pointer-theme=
+diff --git a/crates/vtium/src/config/doc.rs b/crates/vtium/src/config/doc.rs
+index a2f07c5..9c25ac9 100644
+--- a/crates/vtium/src/config/doc.rs
++++ b/crates/vtium/src/config/doc.rs
+@@ -496,8 +496,9 @@ pub(super) const EXAMPLE_MAX: usize = 49_152;
+ /// used 267 bytes, which leaves 1,324. The `font-name` text on a font
+ /// file's path used 15 bytes, which leaves 1,309. `scroll-draw` (ADR-1310
+ /// D6) used 529 bytes, which leaves 780. `smooth-scroll` and `partial-row`
+-/// (ADR-1310 D7 and D12) used 249 bytes, which leaves 531.
+-const EXAMPLE_ROOM: usize = 531;
++/// (ADR-1310 D7 and D12) used 249 bytes, which leaves 531. `touchpad-tap`
++/// used 56 bytes, which leaves 475.
++const EXAMPLE_ROOM: usize = 475;
+ 
+ #[cfg(test)]
+ #[expect(
+diff --git a/crates/vtium/src/start.rs b/crates/vtium/src/start.rs
+index c4927b5..8a8b07f 100644
+--- a/crates/vtium/src/start.rs
++++ b/crates/vtium/src/start.rs
+@@ -10,8 +10,8 @@ use vtium_platform::input::{Direct, Input, InputConfig, Keymap, KeymapConfig, Ru
+ 
+ use crate::config::Config;
+ use crate::config::keys::{
+-    DEBUG, MOUSE, POINTER_HIDE_TIMEOUT, SWITCHVT, VT, XKB_COMPOSE_FILE, XKB_KEYMAP, XKB_LAYOUT,
+-    XKB_MODEL, XKB_OPTIONS, XKB_REPEAT_DELAY, XKB_REPEAT_RATE, XKB_VARIANT,
++    DEBUG, MOUSE, POINTER_HIDE_TIMEOUT, SWITCHVT, TOUCHPAD_TAP, VT, XKB_COMPOSE_FILE, XKB_KEYMAP,
++    XKB_LAYOUT, XKB_MODEL, XKB_OPTIONS, XKB_REPEAT_DELAY, XKB_REPEAT_RATE, XKB_VARIANT,
+ };
+ 
+ /// The start's settings.
+@@ -68,7 +68,8 @@ impl Start {
+                     .number(&POINTER_HIDE_TIMEOUT)
+                     .filter(|&s| s > 0)
+                     .map(Duration::from_secs),
+-            ),
++            )
++            .with_touchpad_tap(config.switch(&TOUCHPAD_TAP)),
+         }
+     }
+ }
+diff --git a/docs/config.md b/docs/config.md
+index ad27f05..5337305 100644
+--- a/docs/config.md
++++ b/docs/config.md
+@@ -140,6 +140,7 @@ The keyboard layout and key repeat, the mouse and its pointer, and copy and past
+ | `xkb-repeat-rate` | `--xkb-repeat-rate=VALUE` | number (ms) | 50 | 0 to 999, clamped | vtium-platform | top level, command line | The time between the repeats of a held key. 0 means 50 ms. | kmscon's `xkb-repeat-rate` key |
+ | `mouse` | `--mouse`, `--no-mouse` | switch | on | on or off | vtium-platform | top level, command line | Use mice, touchpads and touchscreens. | kmscon's `mouse` key |
+ | `natural-scrolling` | `--natural-scrolling`, `--no-natural-scrolling` | switch | off | on or off | vtium | top level, command line | Reverse the mouse wheel. The wheel then scrolls the other way, both in vtium's scrollback and for programs. This includes the arrow keys vtium sends in full-screen programs (mode 1007). Ctrl with the wheel turned up still zooms in. | kmscon's `natural-scrolling` key |
++| `touchpad-tap` | `--touchpad-tap`, `--no-touchpad-tap` | switch | off | on or off | vtium-platform | top level, command line | Tap a touchpad to click. A short touch that does not move clicks: one finger is a left click, two fingers a right click and three fingers a middle click. A second touch within 300 ms of a one finger tap holds the left button: slide to drag, lift without moving for a double click. Off, a touchpad clicks with its button alone. | kmscon's `touchpad-tap` key in TetronOS's kmscon |
+ | `soft-cursor` | `--soft-cursor`, `--no-soft-cursor` | switch | off | on or off | vtium | top level, command line | Draw the mouse pointer in software on every display, never with the display's hardware cursor. | kmscon's `soft-cursor` key |
+ | `pointer-char` | `--pointer-char=VALUE` | character | unset | one character, no control character or space | vtium-render | top level, command line | Show the mouse pointer as this character, drawn with the console's font. When unset, or when the font cannot display the character, the pointer is an arrow. The character fills the character cell under the pointer, white with a dark outline, like the arrow. | [the pointer options issue](https://github.com/vtium/vtium/issues/102) |
+ | `pointer-theme` | `--pointer-theme=VALUE` | path | unset | absolute, 4095 bytes, no control character | vtium | top level, `[look NAME]`, command line | The SVG file or cursor theme folder whose pictures the pointer takes. The value is an SVG file in vtium's pointer file format, or the folder of a desktop cursor theme, such as `/usr/share/icons/Adwaita`. vtium installs its own pictures as `/usr/share/vtium/pointers.svg`, which you can copy and edit. The format is described in [the pointer file reference](https://vtium.github.io/vtium/reference/pointer-file/). When unset, vtium draws its own pictures. A shape the file lacks keeps vtium's own picture, and `pointer-char` keeps the default shape. The font helper draws the pictures in its sandbox, so the console never reads a pointer file's contents. vtium searches no icon folder and follows no `Inherits=` line, so name the folder that holds the `cursors` folder. A look's own `pointer-theme` wins over this one. | the decision on pointer pictures from a file, ADR-1309 |
+diff --git a/man/vtium.conf.5 b/man/vtium.conf.5
+index 517793e..d321b27 100644
+--- a/man/vtium.conf.5
++++ b/man/vtium.conf.5
+@@ -530,6 +530,15 @@ It takes a switch, on or off. Default: off.
+ .IP
+ Set it in the top level, or on vtium's command line with \fB\-\-natural\-scrolling\fR and \fB\-\-no\-natural\-scrolling\fR.
+ .TP
++\fBtouchpad-tap\fR
++Tap a touchpad to click.
++.IP
++A short touch that does not move clicks: one finger is a left click, two fingers a right click and three fingers a middle click. A second touch within 300 ms of a one finger tap holds the left button: slide to drag, lift without moving for a double click. Off, a touchpad clicks with its button alone.
++.IP
++It takes a switch, on or off. Default: off.
++.IP
++Set it in the top level, or on vtium's command line with \fB\-\-touchpad\-tap\fR and \fB\-\-no\-touchpad\-tap\fR.
++.TP
+ \fBsoft-cursor\fR
+ Draw the mouse pointer in software on every display, never with the display's hardware cursor.
+ .IP
