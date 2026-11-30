@@ -12,5 +12,18 @@ if [ "$1" = configure ]; then
 	esac
 	systemctl disable getty@tty1.service
 	systemctl enable vtium@tty1.service
+	# vtium renders only the fonts /etc/vtium/batch.conf lists, and without the file it
+	# uses its fresh-install list. vtium.conf names DejaVu Sans Mono: write the file as
+	# that list plus DejaVu (marked as ours, for purge), or add DejaVu to the admin's.
+	b=/etc/vtium/batch.conf
+	if [ ! -e "$b" ]; then
+		{ echo "# written by tetronos-console: vtium's fresh-install list and DejaVu Sans Mono"
+		  ls -d /usr/share/vtium/fonts/* /usr/share/vtium/palettes/* /usr/share/vtium/pointers.svg 2>/dev/null
+		  if [ -f /etc/vconsole.conf ]; then sed -n 's/^FONT=//p' /etc/vconsole.conf | grep '^/' || true; fi
+		} > "$b.new" && chmod 0644 "$b.new" && mv "$b.new" "$b"
+	fi
+	for f in /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf /usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf; do
+		if [ -f "$f" ] && ! grep -qxF "$f" "$b"; then echo "$f" >> "$b"; fi
+	done
 	if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 fi

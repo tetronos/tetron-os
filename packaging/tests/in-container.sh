@@ -105,6 +105,9 @@ while IFS='|' read -r name version smoke; do
 		check "profile.d hook parses" sh -n /etc/profile.d/tetronos-session.sh
 		check "tetron-session falls back to a shell when tetron-wm ends" sh -c 'd=$(mktemp -d); printf "#!/bin/sh\nexit 0\n" > $d/tetron-wm; printf "#!/bin/sh\necho SHELLRAN\n" > $d/fakesh; chmod +x $d/tetron-wm $d/fakesh; PATH=$d:$PATH SHELL=$d/fakesh /usr/bin/tetron-session | grep -q SHELLRAN'
 		check "profile.d hook is a conffile" sh -c "dpkg-query -W -f '\${Conffiles}' tetronos-console | grep -q tetronos-session.sh"
+		check "batch.conf activates DejaVu Sans Mono" grep -qx /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf /etc/vtium/batch.conf
+		check "batch.conf keeps vtium's own fonts" grep -q '^/usr/share/vtium/fonts/' /etc/vtium/batch.conf
+		check "postinst again adds no duplicate" sh -c '/var/lib/dpkg/info/tetronos-console.postinst configure && [ $(grep -cx /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf /etc/vtium/batch.conf) = 1 ]'
 	}
 done < /debs/tests.list
 
@@ -132,6 +135,7 @@ for name in $(for n in $installed; do echo $n; done | tac); do
 		check "vtium@tty1 not enabled" sh -c '! systemctl is-enabled vtium@tty1.service'
 		check "autovt@tty1 alias to vtium removed" sh -c '! test -L /etc/systemd/system/autovt@tty1.service'
 		check "kmsconvt@tty1 not enabled" sh -c '! systemctl is-enabled kmsconvt@tty1.service'
+		check "batch.conf written by the package gone after purge" sh -c '! test -e /etc/vtium/batch.conf'
 	}
 done
 [ $fail = 0 ] && echo "ALL PASS" || echo "FAILURES"

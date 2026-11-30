@@ -168,6 +168,11 @@ try:
     vm.login("m7", "m7pass")
     time.sleep(15); vm.shot("4-upgraded")
     console_checks(vm, "upgraded", "autologin.conf")
+    rc, out = vm.run("dpkg --compare-versions $(dpkg-query -W -f '${Version}' tetronos-console) ge 0.15.0-4")
+    if rc == 0:
+        rc, out = vm.run("sudo journalctl -b -u vtium@tty1 --no-pager | grep 'cell size' | tail -1")
+        check("upgraded: vtium text the size of kmscon's (cell 7x14, DejaVu Sans Mono 14)", "cell size 7x14" in out, out)
+        time.sleep(5); vm.shot("5-kmscon-size")
     vm.poweroff()
 finally:
     try: vm.kill()

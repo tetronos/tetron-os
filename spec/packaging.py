@@ -318,7 +318,13 @@ class TetronosConsole(Requirement):
     Depends on vtium, kmscon (>= 10) (the fallback; a Depends, not a
     Recommends, because images and tests install no Recommends),
     fonts-dejavu-core and tetron-wm. It ships /etc/vtium/vtium.conf (a
-    conffile: login through agetty with TERM xterm-vtium, so /etc/issue
+    conffile: text the size of kmscon's, DejaVu Sans Mono 14 at display-dpi 72,
+    cell 7x14 as on kmscon, USER 2026-11-29, since 0.15.0-4, with
+    allow-window-ops for tetron-wm's per-user console text size; the
+    postinst writes /etc/vtium/batch.conf, vtium's active fonts, as vtium's
+    fresh-install list plus DejaVu Sans Mono when it does not exist, marked
+    as its own so purge removes it, and otherwise adds DejaVu Sans Mono to
+    it; login through agetty with TERM xterm-vtium, so /etc/issue
     shows and autologin works as on kmscon; touchpad-tap on; us keyboard;
     vtium's default font set; hwaccel stays off, GPU only by the user's
     choice); a vtium-getty@.service drop-in (10-tetronos-console.conf): vtium@

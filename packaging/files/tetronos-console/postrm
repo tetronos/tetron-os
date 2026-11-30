@@ -11,3 +11,7 @@ if [ "$1" = remove ] || [ "$1" = purge ]; then
 	systemctl enable getty@tty1.service 2>/dev/null || true
 	if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 fi
+# batch.conf that the postinst wrote goes with the package; an admin's file stays.
+if [ "$1" = purge ] && head -1 /etc/vtium/batch.conf 2>/dev/null | grep -q '^# written by tetronos-console'; then
+	rm -f /etc/vtium/batch.conf
+fi
