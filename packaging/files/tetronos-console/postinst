@@ -1,9 +1,16 @@
 #!/bin/sh
-# kmscon replaces the kernel getty on tty1, live medium and installed system alike. getty@tty1 stays installed: it
-# is kmsconvt's OnFailure fallback.
+# vtium replaces the kernel getty on tty1, live medium and installed system alike. An upgrade from
+# the kmscon console switches at the next boot; a running session is not touched. kmscon stays
+# installed as the fallback (vtium-getty@ drop-in), its drop-in included.
 set -e
 if [ "$1" = configure ]; then
-	systemctl enable kmsconvt@tty1.service
+	# kmscon first: enabling kmsconvt@tty1 made the alias autovt@tty1 to kmsconvt@.service, which
+	# systemctl disable leaves behind and which makes enabling vtium@tty1 fail.
+	systemctl disable kmsconvt@tty1.service 2>/dev/null || true
+	case "$(readlink /etc/systemd/system/autovt@tty1.service 2>/dev/null)" in
+	*/kmsconvt@.service) rm -f /etc/systemd/system/autovt@tty1.service ;;
+	esac
 	systemctl disable getty@tty1.service
+	systemctl enable vtium@tty1.service
 	if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 fi

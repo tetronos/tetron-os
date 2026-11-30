@@ -75,7 +75,7 @@ class TetronosBaseConfig(Requirement):
     2026-11-05). This is the systemd upstream default. Its postinst makes
     multi-user.target the default boot target (symlink
     /etc/systemd/system/default.target): there is no display manager, the
-    desktop starts after the kmscon login on tty1 (USER 2026-11-21); its
+    desktop starts after the console login on tty1 (USER 2026-11-21); its
     postrm removes the symlink again when it still points there.
     tetronos-ssh-temp cleanup (run at boot by
     tetronos-ssh-temp-cleanup.service, Before=ssh.service) makes no systemctl
@@ -258,9 +258,10 @@ class TetronosCoreMeta(Requirement):
     tetron, tetron-tui, tetron-wm, tetronos-branding, tetronos-firstboot,
     tetronos-base-config, tetronos-apt-source, tetronos-nerd-font-symbols
     (the icon glyphs of tetron-wm and croft), network-manager, curl,
-    iputils-ping, kmscon (>= 10), which brings libtsm4 (>= 4.8)
+    iputils-ping, kmscon (>= 10) (the console's fallback, through
+    tetronos-console), which brings libtsm4 (>= 4.8)
     with it, and libpam-systemd and dbus-user-session: the console login
-    (agetty autologin under kmscon) gets a logind session, a systemd user
+    (agetty autologin under vtium or kmscon) gets a logind session, a systemd user
     manager and a session bus from the first boot. Without them a later
     apt install of PipeWire (tetronos-firmware) starts nothing until the
     user logs in again. curl is the invite URL fetcher of every edition (join plan
@@ -309,21 +310,39 @@ class LocalPackagesBuiltHere(Requirement):
 
 
 class TetronosConsole(Requirement):
-    """tetronos-console puts the kmscon console on tty1 and starts tetron-wm
-    at login. It is part of every edition, live medium and installed system
+    """tetronos-console puts the vtium console on tty1 and starts tetron-wm
+    at login (since 0.15.0-3; kmscon before, plan
+    DO-NOT-COMMIT/PLAN_TetronOS_VTium_default_console_and_kitty_images.md M7).
+    It is part of every edition, live medium and installed system
     alike: tetronos-core Depends on it (with fonts-dejavu-core), and it
-    Depends on kmscon (>= 10), fonts-dejavu-core and tetron-wm. It ships a
-    kmsconvt@.service drop-in (10-tetronos-console.conf) that runs kmscon on
-    the console with DejaVu Sans Mono 14, us keyboard, mouse on (the mouse
-    tetron-wm uses comes from kmscon; a plain tty has none) and agetty with
+    Depends on vtium, kmscon (>= 10) (the fallback; a Depends, not a
+    Recommends, because images and tests install no Recommends),
+    fonts-dejavu-core and tetron-wm. It ships /etc/vtium/vtium.conf (a
+    conffile: login through agetty with TERM xterm-vtium, so /etc/issue
+    shows and autologin works as on kmscon; touchpad-tap on; us keyboard;
+    vtium's default font set; hwaccel stays off, GPU only by the user's
+    choice); a vtium-getty@.service drop-in (10-tetronos-console.conf): vtium@
+    starts vtium-getty@ by OnFailure= when it fails for good, and the drop-in
+    replaces its ExecStart= with /usr/libexec/tetronos/console-fallback,
+    which starts kmscon on the VT when kmscon is installed and vtium's own
+    getty fallback otherwise (a plain getty gives tetron-wm no mouse and 16
+    colours; a drop-in can not reset OnFailure=, systemd only adds
+    dependencies, so vtium's own failure path carries the choice); and the
+    kmsconvt@.service drop-in (10-tetronos-console.conf) that runs kmscon,
+    when it takes over, with DejaVu Sans Mono 14, us keyboard, mouse on (the mouse
+    tetron-wm uses comes from the console; a plain tty has none) and agetty with
     TERM xterm-256color; /usr/bin/tetron-session, which attaches to a running
     tetron-wm session (tetron-wm attach -d) or starts one, and falls back to a
     login shell when tetron-wm is missing or when tetron-wm ends (Quit or a
     crash: a shell on the console to edit ~/.bashrc, no login loop; exiting
     it logs out, USER 2026-11-21); /etc/profile.d/tetronos-session.sh,
-    which runs tetron-session only in a login shell under kmscon or on tty1,
-    never over ssh, never inside tetron-wm. Its postinst enables
-    kmsconvt@tty1 and disables getty@tty1; removing the package reverts both.
+    which runs tetron-session only in a login shell under vtium or kmscon
+    (an ancestor process) or on tty1, never over ssh, never inside
+    tetron-wm. Its postinst enables vtium@tty1 and disables kmsconvt@tty1
+    and getty@tty1 (an upgrade from the kmscon console switches at the next
+    boot, a running session is not touched); removing the package disables
+    vtium@tty1, removes the autovt@tty1 alias that enabling it made (systemctl
+    disable leaves it), and enables getty@tty1.
     The installer keeps this package, so the first login of an installed
     system lands in the desktop (found on the P1 2026-11-20: the console and
     session script were in tetronos-live-config, which the installer purges,
@@ -336,9 +355,11 @@ class TetronosLiveConfig(Requirement):
     or tetronos-suite. It Depends on tetronos-core, tetronos-console,
     live-boot, live-config, live-config-systemd, user-setup (live-config
     creates the live user only with it, and the image installs no
-    Recommends) and sudo, and ships the kmsconvt@tty1 drop-in in
-    /usr/lib/systemd/system that adds agetty autologin of the live user
-    tetronos on top of the console of tetronos-console, tetronos-live-leave and
+    Recommends) and sudo, and ships the vtium@tty1 and kmsconvt@tty1
+    drop-ins in /usr/lib/systemd/system that add agetty autologin of the live
+    user tetronos on top of the console of tetronos-console (vtium through
+    its --login option, which overrides vtium.conf's login key for tty1
+    alone; kmscon for the fallback), tetronos-live-leave and
     the live ssh password units. The live user tetronos and its passwordless
     sudo come from live-config (username=tetronos on the kernel command
     line). The user is not named tetron: that name is the tetron daemon's
@@ -361,7 +382,7 @@ class TetronosStorage(Requirement):
     dosfstools, ntfs-3g and e2fsprogs, and ships a polkit rule in
     /usr/share/polkit-1/rules.d/ that lets members of users mount (also
     system drives), unlock LUKS, eject and power off drives through udisks2,
-    on kmscon (a pts, not an active seat session) and over ssh:
+    on the console (vtium or kmscon: a pts, not an active seat session) and over ssh:
     udisksctl mount -b /dev/sdb1 works without sudo and mounts under
     /media/<user>. Not granted: formatting and partitioning (modify-device),
     unmounting other users or system mounts, crypttab unlock. Nothing is
@@ -390,7 +411,7 @@ class TetronosDesktopConfig(Requirement):
     """tetronos-desktop-config (kind local) ships polkit rules in
     /usr/share/polkit-1/rules.d/ that let members of netdev manage
     NetworkManager and members of users power off, reboot, suspend and
-    hibernate. kmscon runs the login on a pts, so the session is not an
+    hibernate. The console (vtium or kmscon) runs the login on a pts, so the session is not an
     active seat session and polkit's allow_active defaults do not apply.
     Bluetooth access comes from bluez's own D-Bus policy for the bluetooth
     group. On the first install its postinst also makes the machine behave
@@ -537,7 +558,8 @@ class TetronosInstallPackage(Requirement):
     Conflicts= (systemd applies that before the condition is checked and
     removed the tty1 login of every normal boot, seen on the P1 2026-11-20):
     it creates /run/tetronos-install-active while it runs, and drop-ins for
-    kmsconvt@.service and getty@.service skip on that file.
+    vtium@.service, kmsconvt@.service and getty@.service skip on that file;
+    when it ends it starts vtium@tty1 where that is enabled, else kmsconvt@tty1.
     The installed grub menu is white on black (USER 2026-11-22: the blue is
     terrible): the installer writes /etc/grub.d/06_tetronos_colors (color_normal,
     color_highlight, menu_color_normal and menu_color_highlight, white/black and

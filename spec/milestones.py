@@ -77,7 +77,7 @@ class R1CarbonylAndFresh(Requirement):
 
 class R2FullSuiteValidation(Requirement):
     """Milestone R2 acceptance: Every suite app starts and works in the VM;
-    glyphs and fonts render on kmscon; power actions work."""
+    glyphs and fonts render on the console (vtium, and kmscon as fallback); power actions work."""
 
 
 class R3RegularInstallAndHardware(Requirement):

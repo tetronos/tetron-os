@@ -12,7 +12,7 @@ class NoGui(Requirement):
     """No graphical session, in any edition, on the live medium or the
     installed system: no X server, no Wayland compositor, no display
     manager, no desktop environment, no GUI installer. The user works in
-    the terminal (kmscon plus tetron-wm). An app that also has a GUI is
+    the terminal (vtium, or kmscon as its fallback, plus tetron-wm). An app that also has a GUI is
     allowed when it is useful from the terminal, through a TUI, a CLI or a
     headless mode (for example keepassxc-cli, mpv on the framebuffer), and
     its packages do not pull in a graphical session. Library-level
@@ -25,7 +25,7 @@ class RegularNotBlocked(Requirement):
     Regular edition, split into desktop and full).
     Package lists are split by edition, tetronos-suite is a real metapackage
     from the start, kernel and firmware pruning is Server-only, both console
-    paths (VGA kmscon and serial) work in both editions, the installer
+    paths (VGA vtium or kmscon, and serial) work in both editions, the installer
     supports offline and network package sources, size budget and firmware
     set are configuration, not code."""
 

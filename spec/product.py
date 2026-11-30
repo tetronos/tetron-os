@@ -21,7 +21,7 @@ class RegularFullInstall(UserStory):
     """USER-STORY: REGULAR-FULL-INSTALL
 
     A user boots the Regular edition live ISO, tries it, and installs a fully
-    provisioned TetronOS: kmscon console, tetron-wm desktop, the whole app
+    provisioned TetronOS: vtium console, tetron-wm desktop, the whole app
     suite, tetron mesh, all hardware firmware, offline.
 
     Priority: high (end goal, follows v1).

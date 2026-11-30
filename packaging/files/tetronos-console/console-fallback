@@ -1,0 +1,11 @@
+#!/bin/sh
+# console-fallback VT: vtium on VT failed (vtium-getty@VT runs this). Start kmscon there when it is
+# installed, else vtium's own fallback, which starts a getty.
+vt=$1
+[ -n "$vt" ] || exit 1
+if [ -x /usr/bin/kmscon ] && systemctl cat "kmsconvt@$vt.service" >/dev/null 2>&1; then
+	echo "vtium@$vt failed: starting kmsconvt@$vt"
+	exec systemctl --no-block start "kmsconvt@$vt.service"
+fi
+echo "vtium@$vt failed and kmscon is not installed: vtium's getty fallback"
+exec /usr/bin/vtium console fallback "$vt"

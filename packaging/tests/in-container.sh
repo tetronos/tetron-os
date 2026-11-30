@@ -29,7 +29,9 @@ while IFS='|' read -r name version smoke; do
 	check "md5sums verify" dpkg --verify "$name"
 	if [ -n "$smoke" ]; then
 		out=$(sh -c "$smoke" 2>&1)
-		echo "$out" | grep -q "${version%-*}" && ok "smoke: $smoke -> $out" || bad "smoke: $smoke -> $out"
+		# upstream prints a Debian "~" pre-release as "-" (vtium 0.1.0~alpha.12 says 0.1.0-alpha.12)
+		v=${version%-*}
+		echo "$out" | grep -qF -e "$v" -e "$(echo "$v" | tr '~' '-')" && ok "smoke: $smoke -> $out" || bad "smoke: $smoke -> $out"
 	fi
 	for u in $(dpkg -L "$name" | grep '^/usr/lib/systemd/system/.*\.service$'); do
 		check "systemd-analyze verify $u" systemd-analyze verify --man=no "$u"
@@ -88,9 +90,18 @@ while IFS='|' read -r name version smoke; do
 		check "tetron available from the tetronos repo" sh -c 'apt-cache policy tetron | grep -q "tetronos.github.io/apt stable/main"'
 	}
 	[ "$name" = tetronos-console ] && {
-		check "kmsconvt@tty1 enabled" systemctl is-enabled kmsconvt@tty1.service
+		check "vtium@tty1 enabled" systemctl is-enabled vtium@tty1.service
+		check "kmsconvt@tty1 not enabled (fallback only)" sh -c '! systemctl is-enabled kmsconvt@tty1.service'
 		check "getty@tty1 disabled" sh -c '! systemctl is-enabled getty@tty1.service'
+		check "vtium drop-in parses" systemd-analyze verify --man=no vtium@tty1.service
+		# no systemd as pid 1 in the container: read the unit files, systemctl show can not load them
+		check "vtium fails over to vtium-getty@" grep -qx "OnFailure=vtium-getty@%i.service" /usr/lib/systemd/system/vtium@.service
+		check "vtium-getty@ runs the TetronOS fallback" grep -qx "ExecStart=/usr/libexec/tetronos/console-fallback %i" /usr/lib/systemd/system/vtium-getty@.service.d/10-tetronos-console.conf
+		check "console-fallback parses" sh -n /usr/libexec/tetronos/console-fallback
+		check "vtium-getty@ drop-in parses" systemd-analyze verify --man=no vtium-getty@tty1.service
 		check "kmscon drop-in parses" systemd-analyze verify --man=no kmsconvt@tty1.service
+		check "vtium.conf is valid" vtium check-config /etc/vtium/vtium.conf
+		check "vtium.conf is a conffile" sh -c "dpkg-query -W -f '\${Conffiles}' tetronos-console | grep -q /etc/vtium/vtium.conf"
 		check "profile.d hook parses" sh -n /etc/profile.d/tetronos-session.sh
 		check "tetron-session falls back to a shell when tetron-wm ends" sh -c 'd=$(mktemp -d); printf "#!/bin/sh\nexit 0\n" > $d/tetron-wm; printf "#!/bin/sh\necho SHELLRAN\n" > $d/fakesh; chmod +x $d/tetron-wm $d/fakesh; PATH=$d:$PATH SHELL=$d/fakesh /usr/bin/tetron-session | grep -q SHELLRAN'
 		check "profile.d hook is a conffile" sh -c "dpkg-query -W -f '\${Conffiles}' tetronos-console | grep -q tetronos-session.sh"
@@ -118,6 +129,8 @@ for name in $(for n in $installed; do echo $n; done | tac); do
 	}
 	[ "$name" = tetronos-console ] && {
 		check "getty@tty1 enabled again" systemctl is-enabled getty@tty1.service
+		check "vtium@tty1 not enabled" sh -c '! systemctl is-enabled vtium@tty1.service'
+		check "autovt@tty1 alias to vtium removed" sh -c '! test -L /etc/systemd/system/autovt@tty1.service'
 		check "kmsconvt@tty1 not enabled" sh -c '! systemctl is-enabled kmsconvt@tty1.service'
 	}
 done

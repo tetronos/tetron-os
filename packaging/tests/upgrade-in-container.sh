@@ -44,6 +44,11 @@ echo "== apt full-upgrade to this build"
 repo /debs/*.deb
 if apt-get full-upgrade -y -qq --no-install-recommends >/tmp/up.log 2>&1; then ok "full-upgrade"
 else bad "full-upgrade"; tail -5 /tmp/up.log; fi
+# The console switches from kmscon to vtium with tetronos-console 0.15.0-3 (at the next boot).
+if dpkg --compare-versions "$(dpkg-query -W -f '${Version}' tetronos-console)" ge 0.15.0-3; then
+	systemctl is-enabled vtium@tty1.service >/dev/null 2>&1 && ok "vtium@tty1 enabled after upgrade" || bad "vtium@tty1 not enabled after upgrade"
+	systemctl is-enabled kmsconvt@tty1.service >/dev/null 2>&1 && bad "kmsconvt@tty1 still enabled after upgrade" || ok "kmsconvt@tty1 disabled after upgrade"
+fi
 removed=$(echo "$before" | grep -vxF "$(installed)")
 [ -z "$removed" ] && ok "no package removed" || bad "removed: $(echo $removed)"
 while IFS='|' read -r name ver _; do
