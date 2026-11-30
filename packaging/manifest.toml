@@ -48,25 +48,25 @@ sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.3/t
 [[package]]
 name = "tetron-wm"
 kind = "deb"
-version = "0.15.29"
+version = "0.15.31"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-wm --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.29/tetron-wm_0.15.29-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.29/tetron-wm_0.15.29-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.31/tetron-wm_0.15.31-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.31/tetron-wm_0.15.31-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-wm-desktop"
 kind = "deb"
-version = "0.15.29"
+version = "0.15.31"
 revision = "1"
 arch = "all"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.29/tetron-wm-desktop_0.15.29-1_all.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.29/tetron-wm-desktop_0.15.29-1_all.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.31/tetron-wm-desktop_0.15.31-1_all.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.31/tetron-wm-desktop_0.15.31-1_all.deb.sha256"
 
 [[package]]
 name = "tetron-wm-essentials"
