@@ -448,32 +448,51 @@ depends = ["firmware-iwlwifi", "firmware-realtek", "firmware-mediatek", "firmwar
            "firmware-misc-nonfree", "wpasupplicant", "iw", "wireless-regdb"]
 
 [[package]]
+name = "tetronos-sound"
+kind = "meta"
+version = "0.15.0"
+revision = "1"
+arch = "all"
+section = "metapackages"
+description = "TetronOS sound: PipeWire and the sound card firmware"
+long_description = """
+PipeWire with its ALSA and PulseAudio parts, WirePlumber (wpctl, the volume
+control tetron-wm uses), alsa-utils and rtkit, and the firmware of common
+sound chips (Intel SOF and HDA, Cirrus). The ISO installs no Recommends, so
+each part is a Depends. Its postinst starts PipeWire in every running user
+manager, so sound works without logging in again. A Server gets sound with
+sudo apt install tetronos-sound (tetron-wm's volume popover offers it);
+tetronos-firmware Depends on it. Needs the Debian non-free-firmware component.
+"""
+depends = ["pipewire", "pipewire-alsa", "pipewire-pulse", "wireplumber", "alsa-utils", "rtkit",
+           "firmware-intel-sound", "firmware-sof-signed", "firmware-cirrus"]
+
+[package.scripts]
+postinst = "files/tetronos-sound/postinst"
+
+[[package]]
 name = "tetronos-firmware"
 kind = "meta"
 version = "0.15.0"
-revision = "2"
+revision = "3"
 arch = "all"
 section = "metapackages"
 description = "TetronOS hardware firmware set"
 long_description = """
 The rest of the hardware firmware on top of tetronos-firmware-wifi: graphics
-(AMD, Intel, Nvidia), network cards, sound (SOF, Cirrus), USB wifi and TV
-adapters, and CPU microcode, with pipewire-alsa and wireplumber (the ISO
-installs no Recommends) so the sound card plays through PipeWire. Install it on a Server to get the Server with
+(AMD, Intel, Nvidia), network cards, USB wifi and TV adapters, and CPU microcode, with tetronos-sound (PipeWire
+and the sound firmware) so the sound card plays. Install it on a Server to get the Server with
 firmware tier: sudo apt install tetronos-firmware. Needs the Debian
 non-free-firmware component.
 """
 depends = ["tetronos-firmware-wifi (>= 0.15.0-1)", "tetronos-firmware-wifi (<< 0.16)",
+           "tetronos-sound (>= 0.15.0-1)", "tetronos-sound (<< 0.16)",
            "firmware-amd-graphics", "firmware-intel-graphics", "firmware-nvidia-graphics", "firmware-nvidia-tesla-535-gsp",
-           "firmware-intel-misc", "firmware-intel-sound", "firmware-sof-signed", "firmware-cirrus",
-           "firmware-bnx2", "firmware-bnx2x", "firmware-cavium", "firmware-marvell-prestera", "firmware-myricom",
+           "firmware-intel-misc", "firmware-bnx2", "firmware-bnx2x", "firmware-cavium", "firmware-marvell-prestera", "firmware-myricom",
            "firmware-netronome", "firmware-netxen", "firmware-qlogic",
            "firmware-ath9k-htc", "firmware-carl9170", "firmware-libertas", "firmware-ipw2x00", "firmware-zd1211",
            "firmware-b43-installer", "firmware-b43legacy-installer", "firmware-siano", "firmware-ivtv", "firmware-ast",
-           "firmware-linux-free", "intel-microcode", "amd64-microcode", "pipewire-alsa", "wireplumber"]
-
-[package.scripts]
-postinst = "files/tetronos-firmware/postinst"
+           "firmware-linux-free", "intel-microcode", "amd64-microcode"]
 
 [[package]]
 name = "tetronos-storage"

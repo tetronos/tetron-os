@@ -263,7 +263,7 @@ class TetronosCoreMeta(Requirement):
     with it, and libpam-systemd and dbus-user-session: the console login
     (agetty autologin under vtium or kmscon) gets a logind session, a systemd user
     manager and a session bus from the first boot. Without them a later
-    apt install of PipeWire (tetronos-firmware) starts nothing until the
+    apt install of PipeWire (tetronos-sound) starts nothing until the
     user logs in again. curl is the invite URL fetcher of every edition (join plan
     decision 19). openssh-server is not in core:
     it comes with tetronos-server. Both come from
@@ -443,15 +443,27 @@ class TetronosFirmwareMetas(Requirement):
     Atheros, Broadcom, firmware-misc-nonfree) with wpasupplicant, iw and
     wireless-regdb; tetronos-server Depends it, so every tier gets wifi and
     a laptop with only wifi can get online. tetronos-firmware: Depends
-    tetronos-firmware-wifi and the rest of the hardware firmware (graphics,
-    network cards, sound, USB adapters, CPU microcode) and pipewire-alsa
-    and wireplumber (pipewire-alsa pulls PipeWire; wireplumber is only its Recommend, and
-    the ISO installs no Recommends), so the sound card plays on a Server with firmware.
-    Its postinst starts PipeWire (pipewire.socket, pipewire-pulse.socket, wireplumber.service)
-    in every running user manager: apt enables those user units but does not start them,
-    so a user logged in during the install would have no sound until the next boot; tetronos-desktop
-    Depends it, and a Server upgrades to Server with firmware with
-    apt install tetronos-firmware."""
+    tetronos-firmware-wifi, tetronos-sound (since 0.15.0-3; see TetronosSound)
+    and the rest of the hardware firmware (graphics, network cards, USB
+    adapters, CPU microcode), so the sound card plays on a Server with
+    firmware; tetronos-desktop Depends it, and a Server upgrades to Server
+    with firmware with apt install tetronos-firmware."""
+
+
+class TetronosSound(Requirement):
+    """tetronos-sound (kind meta, USER 2026-11-29) is sound on its own, so a
+    Server gets sound without all firmware. It Depends pipewire,
+    pipewire-alsa, pipewire-pulse, wireplumber (wpctl, the volume control of
+    tetron-wm), alsa-utils, rtkit and the sound chip firmware
+    (firmware-intel-sound, firmware-sof-signed, firmware-cirrus); the ISO
+    installs no Recommends, so each part is a Depends. Its postinst starts
+    PipeWire (pipewire.socket, pipewire-pulse.socket, wireplumber.service)
+    in every running user manager: apt enables those user units but does
+    not start them, so a user logged in during the install would have no
+    sound until the next boot (the postinst of tetronos-firmware 0.15.0-2,
+    moved here). tetronos-firmware Depends it. tetron-wm's volume popover
+    offers "Install sound support" (the Store entry tetronos-sound) when
+    wpctl is missing."""
 
 
 class TetronosBranding(Requirement):

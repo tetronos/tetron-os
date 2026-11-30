@@ -263,7 +263,7 @@ class ListDebs(unittest.TestCase):
         self.assertIn(f"tetron-wm_{ver['tetron-wm']}-1_amd64.deb", out)
         self.assertIn(f"tetron-wm-essentials_{ver['tetron-wm-essentials']}-1_all.deb", out)
         self.assertIn(f"tetron-wm-recommended_{ver['tetron-wm-recommended']}-1_all.deb", out)
-        for name in ("tetronos-firmware-wifi", "tetronos-firmware", "tetron-stt"):
+        for name in ("tetronos-firmware-wifi", "tetronos-firmware", "tetronos-sound", "tetron-stt"):
             self.assertTrue(any(f.startswith(name + "_") for f in out), name)
 
 
