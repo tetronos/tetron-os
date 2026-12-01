@@ -588,7 +588,7 @@ postinst = "files/tetronos-desktop-config/postinst"
 name = "tetronos-desktop"
 kind = "meta"
 version = "0.15.0"
-revision = "14"
+revision = "15"
 arch = "all"
 section = "metapackages"
 description = "TetronOS Desktop edition package set"
@@ -599,7 +599,7 @@ a logind session for the console login, the hardware firmware
 (PipeWire), bluetooth, backlight and battery tools, CPU microcode, and
 tetron-wm with the tools its features use and the Essentials and
 Recommended app sets (tetron-wm-essentials, tetron-wm-recommended), the
-browsers (tetron-browser, tetron-ladybird), the app store and tetron-stt (speech to text; its models download
+web browser tetron-ladybird, the app store and tetron-stt (speech to text; its models download
 on first use).
 The SSH server is installed; a fresh Desktop install leaves it off.
 """
@@ -608,7 +608,7 @@ depends = ["tetronos-server (>= 0.15.0-6)", "tetronos-server (<< 0.16)", "tetron
            "tetron-wm-essentials (>= 0.15.6)", "tetron-wm-recommended (>= 0.15.6)", "polkitd", "libpam-systemd", "dbus-user-session",
            "pipewire", "pipewire-alsa",
            "pipewire-pulse", "wireplumber", "alsa-utils", "bluez", "brightnessctl",
-           "upower", "rtkit", "intel-microcode", "amd64-microcode", "tetron-browser (>= 0.15)", "tetron-ladybird (>= 0.15.3)", "tetron-appstore (>= 0.15)", "tetron-stt (>= 0.15.1)"]
+           "upower", "rtkit", "intel-microcode", "amd64-microcode", "tetron-ladybird (>= 0.15.3)", "tetron-appstore (>= 0.15)", "tetron-stt (>= 0.15.1)"]
 
 [[package]]
 name = "tetronos-suite"
