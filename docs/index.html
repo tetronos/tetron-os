@@ -133,22 +133,22 @@
   <h1>A whole computer, drawn in <em>text</em>.</h1>
   <p class="lede">TetronOS boots straight into a truecolor console with a mouse and a real desktop: windows, a taskbar, an app store, a web browser and a private mesh network to reach your other machines. Two flavors, one desktop: Debian 13 made of ordinary signed packages, or NixOS declared in one flake. Small enough for old hardware and servers.</p>
   <div class="warnbox" style="border-color:var(--accent)"><b style="color:var(--accent)">v0.15.13 beta out.</b> TetronOS Server (the main edition) and Desktop ISOs, Debian flavor: boot them from USB or in a VM and install to disk from the boot menu. The <a href="#flavors">NixOS flavor</a> has its own ISO. Or install the parts on your own Debian, Ubuntu or Nix system: see <a href="#get">get it</a>.</div>
-  <div class="pills"><span class="pill">Debian 13 trixie</span><span class="pill">NixOS 26.05</span><span class="pill">VTium console</span><span class="pill">tetron-wm desktop</span><span class="pill">tetron mesh VPN</span><span class="pill">tetron-browser</span><span class="pill">tetron-ladybird</span><span class="pill">signed apt repo</span><span class="pill">amd64</span></div>
+  <div class="pills"><span class="pill">Debian 13 trixie</span><span class="pill">NixOS 26.05</span><span class="pill">VTium console</span><span class="pill">tetron-wm desktop</span><span class="pill">tetron mesh VPN</span><span class="pill">tetron-ladybird</span><span class="pill">signed apt repo</span><span class="pill">amd64</span></div>
   <figure class="shot"><img src="images/desktop.png" alt="The tetron-wm desktop of TetronOS: floating windows, a taskbar and a status tray drawn as text" loading="eager"><figcaption>the TetronOS desktop: tetron-wm on the kmscon console</figcaption></figure>
 </div></header>
 
 <section id="download"><div class="wrap">
   <p class="eyebrow">Download</p>
   <h2>Debian flavor: Server and Desktop beta, v0.15.13.</h2>
-  <p class="lede">Server is the main edition: the console desktop, the tetron mesh, the app store and drive mounting, small enough for any machine; add apps from the store. Desktop is Server plus all firmware, sound, Bluetooth, the browsers (tetron-browser, tetron-ladybird) and the app collections, for a laptop that should just work. Both boot a live system from a USB stick or in a VM, and the boot menu entry "Install TetronOS" installs to a disk. Tested on BIOS and UEFI.</p>
+  <p class="lede">Server is the main edition: the console desktop, the tetron mesh, the app store and drive mounting, small enough for any machine; add apps from the store. Desktop is Server plus all firmware, sound, Bluetooth, the web browser tetron-ladybird and the app collections, for a laptop that should just work. Both boot a live system from a USB stick or in a VM, and the boot menu entry "Install TetronOS" installs to a disk. Tested on BIOS and UEFI.</p>
   <a class="btn" href="https://github.com/tetronos/tetron-os/releases/download/v0.15.13/tetronos-server-v0.15.13-amd64.iso">Download Server (501 MB)</a><a class="btn ghost" href="https://github.com/tetronos/tetron-os/releases/download/v0.15.13/tetronos-desktop-v0.15.13-amd64.iso">Desktop (1.7 GB)</a><a class="btn ghost" href="https://github.com/tetronos/tetron-os/releases/tag/v0.15.13">Release notes</a>
   <div class="two">
     <div><h3>Check it</h3><pre>sha256sum tetronos-server-v0.15.13-amd64.iso
-0304855b587af27942b08a1a0da552bb
-6a57ea30aa674b8e3d48c6bd8c0ad900
+90898ffdbf5376997869efabf6201016
+9099f864448b1183fe63f1c8d9617797
 
 sha256sum tetronos-desktop-v0.15.13-amd64.iso
-2ead5e38006cdc5eebb9d98c199b0bb5
+68d809defab8de5b9c205c9be7b4d694
 5c9904824c404c4def00be5912af5de9</pre></div>
     <div><h3>Write it to USB</h3><pre>lsblk        # find the stick, e.g. /dev/sdX
 sudo dd if=tetronos-server-v0.15.13-amd64.iso \
@@ -208,7 +208,7 @@ sudo dd if=tetronos-server-v0.15.13-amd64.iso \
   <div class="tablewrap"><table class="cmp">
     <tr><th>Edition</th><th>For</th><th>What it adds</th><th>ISO size</th></tr>
     <tr><td>Server<br><code>tetronos-server</code></td><td>headless machines, VMs, ssh</td><td class="us">the core (tetron, tetron-tui, tetron-wm, NetworkManager, VTium with kmscon as fallback), an SSH server, and python3 with python3-apt so Ansible can manage it</td><td>about 380 MB</td></tr>
-    <tr><td>Desktop<br><code>tetronos-desktop</code></td><td>laptops and desktops</td><td class="us">everything in Server, plus wifi, sound, Bluetooth, backlight and battery tools, microcode, tetron-browser and the essentials and recommended app collections</td><td>about 1 GB with all firmware</td></tr>
+    <tr><td>Desktop<br><code>tetronos-desktop</code></td><td>laptops and desktops</td><td class="us">everything in Server, plus wifi, sound, Bluetooth, backlight and battery tools, microcode, tetron-ladybird (the web browser) and the essentials and recommended app collections</td><td>about 1 GB with all firmware</td></tr>
   </table></div>
   <p class="sub">Also in the repository: <code>tetronos-suite</code>, the core plus the recommended collection, the tetron web dashboard and its message board. Minimal and Full editions are planned.</p>
 </div></section>
