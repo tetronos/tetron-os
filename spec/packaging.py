@@ -405,9 +405,10 @@ class TetronosDesktopMeta(Requirement):
     for the console login), tetronos-firmware (hardware firmware, wifi
     through tetronos-server), pipewire, pipewire-alsa, pipewire-pulse, wireplumber, alsa-utils, bluez,
     brightnessctl, upower, rtkit (realtime scheduling for PipeWire),
-    intel-microcode, amd64-microcode, tetron-browser (the web
-    browser, >= 0.15), tetron-ladybird (the Ladybird based terminal browser,
-    >= 0.15.3; USER 2026-11-30, the browser tier decision is still open),
+    intel-microcode, amd64-microcode, tetron-ladybird (the web browser, the
+    Ladybird based terminal browser, >= 0.15.3; USER 2026-11-30: it replaces
+    tetron-browser, which is no longer part of the Desktop edition and stays
+    in the Store),
     tetron-appstore and tetron-stt (>= 0.15.1). casttui is not part of it: a separate
     install (Settings > Cast installs it), since not every user has a Chromecast.
     Installing
