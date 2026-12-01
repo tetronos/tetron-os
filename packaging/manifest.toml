@@ -24,49 +24,49 @@ maintainer = "TetronOS <noreply@tetron.invalid>"
 [[package]]
 name = "tetron"
 kind = "deb"
-version = "0.15.7"
+version = "0.15.9"
 revision = "1"
 arch = "amd64"
 smoke = "tetron --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron/releases/download/v0.15.7/tetron_0.15.7-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron/releases/download/v0.15.7/tetron_0.15.7-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron/releases/download/v0.15.9/tetron_0.15.9-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron/releases/download/v0.15.9/tetron_0.15.9-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-tui"
 kind = "deb"
-version = "0.15.3"
+version = "0.15.4"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-tui --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.3/tetron-tui_0.15.3-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.3/tetron-tui_0.15.3-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.4/tetron-tui_0.15.4-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.4/tetron-tui_0.15.4-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-wm"
 kind = "deb"
-version = "0.15.31"
+version = "0.15.33"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-wm --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.31/tetron-wm_0.15.31-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.31/tetron-wm_0.15.31-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.33/tetron-wm_0.15.33-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.33/tetron-wm_0.15.33-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-wm-desktop"
 kind = "deb"
-version = "0.15.31"
+version = "0.15.33"
 revision = "1"
 arch = "all"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.31/tetron-wm-desktop_0.15.31-1_all.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.31/tetron-wm-desktop_0.15.31-1_all.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.33/tetron-wm-desktop_0.15.33-1_all.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.33/tetron-wm-desktop_0.15.33-1_all.deb.sha256"
 
 [[package]]
 name = "tetron-wm-essentials"
@@ -159,6 +159,18 @@ smoke = "tetron-browser --version"
 [package.source]
 url = "https://github.com/tetronos/tetron-browser/releases/download/v0.15.5/tetron-browser_0.15.5-1_amd64.deb"
 sha256_url = "https://github.com/tetronos/tetron-browser/releases/download/v0.15.5/tetron-browser_0.15.5-1_amd64.deb.sha256"
+
+[[package]]
+name = "tetron-ladybird"
+kind = "deb"
+version = "0.15.3"
+revision = "1"
+arch = "amd64"
+smoke = "tetron-ladybird --version"
+
+[package.source]
+url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.3/tetron-ladybird_0.15.3-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.3/tetron-ladybird_0.15.3-1_amd64.deb.sha256"
 
 [[package]]
 name = "kmscon"
@@ -576,7 +588,7 @@ postinst = "files/tetronos-desktop-config/postinst"
 name = "tetronos-desktop"
 kind = "meta"
 version = "0.15.0"
-revision = "13"
+revision = "14"
 arch = "all"
 section = "metapackages"
 description = "TetronOS Desktop edition package set"
@@ -587,7 +599,7 @@ a logind session for the console login, the hardware firmware
 (PipeWire), bluetooth, backlight and battery tools, CPU microcode, and
 tetron-wm with the tools its features use and the Essentials and
 Recommended app sets (tetron-wm-essentials, tetron-wm-recommended), the
-browser, the app store and tetron-stt (speech to text; its models download
+browsers (tetron-browser, tetron-ladybird), the app store and tetron-stt (speech to text; its models download
 on first use).
 The SSH server is installed; a fresh Desktop install leaves it off.
 """
@@ -596,7 +608,7 @@ depends = ["tetronos-server (>= 0.15.0-6)", "tetronos-server (<< 0.16)", "tetron
            "tetron-wm-essentials (>= 0.15.6)", "tetron-wm-recommended (>= 0.15.6)", "polkitd", "libpam-systemd", "dbus-user-session",
            "pipewire", "pipewire-alsa",
            "pipewire-pulse", "wireplumber", "alsa-utils", "bluez", "brightnessctl",
-           "upower", "rtkit", "intel-microcode", "amd64-microcode", "tetron-browser (>= 0.15)", "tetron-appstore (>= 0.15)", "tetron-stt (>= 0.15.1)"]
+           "upower", "rtkit", "intel-microcode", "amd64-microcode", "tetron-browser (>= 0.15)", "tetron-ladybird (>= 0.15.3)", "tetron-appstore (>= 0.15)", "tetron-stt (>= 0.15.1)"]
 
 [[package]]
 name = "tetronos-suite"
