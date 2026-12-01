@@ -66,10 +66,21 @@ if [ "$FIRMWARE" = all ]; then
 	echo tetronos-firmware > config/package-lists/firmware.list.chroot
 fi
 export EDITION FIRMWARE
+# A cached bootstrap with files of the host user (a chown before 2026-11-20 did that) would
+# give / /etc /usr and thousands of files of the image to uid 1000, the live user: drop it,
+# live-build bootstraps again. The Desktop work folder still had one from 2026-11-15.
+OWNER=${HOST_UID:-1000}
+if [ -d cache/bootstrap ] && [ -n "$(find cache/bootstrap -xdev -uid "$OWNER" -print -quit)" ]; then
+	echo "cache/bootstrap has files of uid $OWNER: removing it, live-build bootstraps again" >&2
+	rm -rf cache/bootstrap
+fi
 # Drop stage stamps, chroot and binary of an earlier build (the download cache stays).
 lb clean
 lb config
 lb build
+# Nothing in the image may belong to the host user (uid 1000 is the live user at boot).
+BAD=$(find chroot -xdev -uid "$OWNER" -not -path 'chroot/home/*' | head -5)
+[ -z "$BAD" ] || { echo "files of uid $OWNER in the image (bootstrap cache?):" >&2; echo "$BAD" >&2; exit 1; }
 # No deb-src lines in the image (live-build adds them by default): apt update would fetch 100 MB of Sources indexes and
 # build a 49 MB source cache on every machine, and a slow stick makes that minutes (found on the P1, 2026-11-21).
 ! grep -q '^deb-src' chroot/etc/apt/sources.list || { echo "deb-src lines in the image sources.list" >&2; exit 1; }
