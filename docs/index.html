@@ -6,7 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="images/icon.svg">
 <script>try{var t=localStorage.getItem("theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){}</script>
 <title>TetronOS: a Linux desktop made of text, on Debian or NixOS</title>
-<meta name="description" content="TetronOS is a Linux system with no X11 and no Wayland: a truecolor console with pictures (VTium; kmscon on NixOS), the tetron-wm terminal desktop, the tetron mesh VPN and a terminal web browser. Two flavors: Debian 13 with signed apt packages, and NixOS declared in one flake.">
+<meta name="description" content="TetronOS is a Linux system with no X11 and no Wayland: a truecolor console with pictures (VTium), the tetron-wm terminal desktop, the tetron mesh VPN and a terminal web browser. Two flavors: Debian 13 with signed apt packages, and NixOS declared in one flake.">
 <style>
   :root { --bg:#0e1116; --surface:#161b22; --surface-2:#1e252e; --fg:#e6eaf0; --muted:#98a3b1; --border:#2a323d;
     --accent:#7ee0b0; --accent-2:#8fb8dc; --warn:#e0a96b; --bad:#e07b7b;
@@ -154,7 +154,7 @@ sha256sum tetronos-desktop-v0.15.13-amd64.iso
 sudo dd if=tetronos-server-v0.15.13-amd64.iso \
   of=/dev/sdX bs=4M status=progress conv=fsync</pre></div>
   </div>
-  <p class="sub">Everything on the USB stick is erased. Ventoy works too. amd64 only. The live user is <code>tetronos</code>, password <code>live</code>; tetron-wm starts on tty1. The NixOS flavor: <a href="https://github.com/tetronos/tetron-nixos/releases/tag/v0.15.8">tetron-nixos v0.15.8</a>.</p>
+  <p class="sub">Everything on the USB stick is erased. Ventoy works too. amd64 only. The live user is <code>tetronos</code>, password <code>live</code>; tetron-wm starts on tty1. The NixOS flavor: <a href="https://github.com/tetronos/tetron-nixos/releases/tag/v0.15.9">tetron-nixos v0.15.9</a>.</p>
   <figure class="shot"><img src="images/tetronos-desktop.png" alt="The TetronOS desktop: the tetron-wm menu open, and the Tetron window listing the peers of a mesh network with how each one connects" width="1787" height="1122" loading="lazy"><figcaption>the TetronOS desktop: the menu and the Tetron window</figcaption></figure>
 </div></section>
 
@@ -163,7 +163,7 @@ sudo dd if=tetronos-server-v0.15.13-amd64.iso \
   <h2>Everything a desktop does, without a display server.</h2>
   <p class="lede">The graphics stack is the terminal itself. That keeps the system small and every app usable over ssh.</p>
   <div class="grid">
-    <div class="win"><div class="bar"><i></i><i></i><i></i>console</div><div class="body"><h3>VTium</h3><p>The login console in truecolor with mouse support, good fonts and pictures (Kitty graphics and sixel), in place of the kernel's plain text console. kmscon takes over if VTium can not start, and is the console of the NixOS flavor.</p></div></div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i>console</div><div class="body"><h3>VTium</h3><p>The login console in truecolor with mouse support, good fonts and pictures (Kitty graphics and sixel), in place of the kernel's plain text console. kmscon takes over if VTium can not start.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>desktop</div><div class="body"><h3><a href="https://tetronos.github.io/tetron-wm/">tetron-wm</a></h3><p>Floating windows, a taskbar, a launcher, a file manager, themes, and a Store with 600+ terminal apps. Detach and reattach like tmux.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>network</div><div class="body"><h3><a href="https://tetronos.github.io/tetron/">tetron</a></h3><p>A peer-to-peer mesh VPN: your machines reach each other directly and encrypted, wherever they are, with no account and no central server.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>web</div><div class="body"><h3><a href="https://tetronos.github.io/tetron-browser/">tetron-browser</a></h3><p>Chromium drawn in text: JavaScript, logins and images in the terminal. The desktop opens web pages in it.</p></div></div>
@@ -196,7 +196,7 @@ sudo dd if=tetronos-server-v0.15.13-amd64.iso \
   <p class="lede">Pick the base you prefer. The console, tetron-wm, tetron, tetron-browser and the apps are the same on both; the packaging and upgrades differ.</p>
   <div class="grid">
     <div class="win"><div class="bar"><i></i><i></i><i></i>debian</div><div class="body"><h3>Debian flavor</h3><p>Debian 13 made of signed <code>.deb</code> packages you can read, rebuild and replace. Upgraded by <code>apt upgrade</code>. Server and Desktop beta ISOs below.</p><p><a class="btn" href="#download">Download the Debian ISO</a></p></div></div>
-    <div class="win"><div class="bar"><i></i><i></i><i></i>nixos</div><div class="body"><h3>NixOS flavor</h3><p>NixOS 26.05 built from one flake: the whole system is a file, and every change is a generation you can roll back. Live ISO with the installer, <a href="https://github.com/tetronos/tetron-nixos/releases/tag/v0.15.8">v0.15.8</a> (778 MB), or build it with <code>nix build github:tetronos/tetron-nixos#iso</code>.</p><p><a class="btn" href="https://github.com/tetronos/tetron-nixos/releases/download/v0.15.8/tetronos-nixos-0.15.8-x86_64-linux.iso">Download the NixOS ISO</a><a class="btn ghost" href="https://tetronos.github.io/tetron-nixos/install.html">Install guide</a></p></div></div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i>nixos</div><div class="body"><h3>NixOS flavor</h3><p>NixOS 26.05 built from one flake: the whole system is a file, and every change is a generation you can roll back. Live ISO with the installer, <a href="https://github.com/tetronos/tetron-nixos/releases/tag/v0.15.9">v0.15.9</a> (789 MB), or build it with <code>nix build github:tetronos/tetron-nixos#iso</code>.</p><p><a class="btn" href="https://github.com/tetronos/tetron-nixos/releases/download/v0.15.9/tetronos-nixos-0.15.9-x86_64-linux.iso">Download the NixOS ISO</a><a class="btn ghost" href="https://tetronos.github.io/tetron-nixos/install.html">Install guide</a></p></div></div>
   </div>
   <p class="sub">Every part of the suite also installs on any Linux with Nix (<code>nix profile install github:tetronos/tetron-nixos#tetron-tui</code>) or on NixOS through modules: see the <a href="https://tetronos.github.io/tetron-nixos/install.html">NixOS install guide</a>.</p>
 </div></section>
@@ -243,7 +243,7 @@ sudo dd if=tetronos-server-v0.15.13-amd64.iso \
   <p class="eyebrow">Status</p>
   <h2>Where it stands.</h2>
   <ul class="limits">
-    <li><b>Done:</b> Server and Desktop ISOs as a public beta (v0.15.13, VTium console with pictures, tetron-ladybird on Desktop) with an installer to disk and drive mounting without sudo; the NixOS flavor ISO (v0.15.8); the signed apt repository; the suite on Debian, Ubuntu, Fedora, Arch and macOS.</li>
+    <li><b>Done:</b> Server and Desktop ISOs as a public beta (v0.15.13, VTium console with pictures, tetron-ladybird on Desktop) with an installer to disk and drive mounting without sudo; the NixOS flavor ISO (v0.15.9, VTium console); the signed apt repository; the suite on Debian, Ubuntu, Fedora, Arch and macOS.</li>
     <li><b>Next:</b> a signed checksum file, dual boot in the installer, and the Files app as its own app.</li>
     <li><b>Versions:</b> the whole suite moves in step on 0.15.x; the first published ISO release brings everything to 1.0.</li>
   </ul>
