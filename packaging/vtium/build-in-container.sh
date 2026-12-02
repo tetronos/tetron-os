@@ -8,7 +8,8 @@
 # sixel pictures, the vtium-image helper), logind (key-suspend through sd-bus), split (most of
 # vtium runs without root), gpu (GLES through libEGL and libgbm, loaded at run time with dlopen:
 # no package dependency, off unless hwaccel is set). Mounts: /src (this directory, read-only),
-# /out. Env: VERSION (the full deb version, for example 0.1.0~alpha.12-1tetronos1).
+# /out, and optionally /faces (CulletMono-Regular.ttf and -Bold.ttf, used instead of building
+# Cullet Mono; they must match vtium's pins). Env: VERSION (the full deb version, for example 0.1.0~alpha.12-1tetronos1).
 set -e
 export DEBIAN_FRONTEND=noninteractive
 # The container's architecture: amd64 here, arm64 for the Raspberry Pi image (docker --platform linux/arm64).
@@ -44,7 +45,13 @@ log=/tmp/vtium-build.log
 # Chained with &&: set -e does not apply inside a list that is followed by ||.
 {
 	make font-files &&
-	make cullet-mono &&
+	if [ -f /faces/CulletMono-Regular.ttf ] && [ -f /faces/CulletMono-Bold.ttf ]; then
+		# Faces built elsewhere (the arm64 build: FontForge there writes different bytes, a font
+		# file is the same on every architecture). The check holds them to vtium's pins.
+		mkdir -p target/cullet-mono && cp /faces/CulletMono-*.ttf target/cullet-mono/ && make cullet-mono-check
+	else
+		make cullet-mono
+	fi &&
 	make install DESTDIR=/pkg PREFIX=/usr PKGNAME=vtium FEATURES="$FEATURES" HWACCEL=off CARGO_BUILD_FLAGS=--frozen &&
 	make install-terminfo DESTDIR=/pkg PREFIX=/usr PKGNAME=vtium
 } >"$log" 2>&1 || { tail -60 "$log"; exit 1; }
