@@ -11,6 +11,8 @@
 # /out. Env: VERSION (the full deb version, for example 0.1.0~alpha.12-1tetronos1).
 set -e
 export DEBIAN_FRONTEND=noninteractive
+# The container's architecture: amd64 here, arm64 for the Raspberry Pi image (docker --platform linux/arm64).
+ARCH=$(dpkg --print-architecture)
 : "${VERSION:?VERSION is required}"
 UPSTREAM=0.1.0-alpha.12
 SRC_SHA256=b0b0c3ae43fa001a1285e7aa898fe02a0ef3c2b1b7416bb4863c8dfd45fbd2c1
@@ -49,7 +51,7 @@ log=/tmp/vtium-build.log
 
 # Control files. Depends from the binaries' shared libraries (dpkg-shlibdeps needs a debian/control).
 mkdir -p debian /pkg/DEBIAN
-printf 'Source: vtium\n\nPackage: vtium\nArchitecture: amd64\n' > debian/control
+printf 'Source: vtium\n\nPackage: vtium\nArchitecture: %s\n' "$ARCH" > debian/control
 ls -l /pkg/usr/bin
 deps=$(dpkg-shlibdeps -O -e/pkg/usr/bin/vtium -e/pkg/usr/bin/vtium-config -e/pkg/usr/bin/vtium-clipboard \
 	-e/pkg/usr/bin/vtium-image 2>/tmp/shlibdeps.err | sed -n 's/^shlibs:Depends=//p')
@@ -58,7 +60,7 @@ size=$(du -sk --exclude=DEBIAN /pkg | cut -f1)
 cat > /pkg/DEBIAN/control <<CTL
 Package: vtium
 Version: $VERSION
-Architecture: amd64
+Architecture: $ARCH
 Maintainer: TetronOS <noreply@tetron.invalid>
 Installed-Size: $size
 Depends: $deps, systemd
@@ -85,7 +87,7 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 PI
 chmod 755 /pkg/DEBIAN/postinst
 
-deb="vtium_${VERSION}_amd64.deb"
+deb="vtium_${VERSION}_${ARCH}.deb"
 dpkg-deb --root-owner-group -Zxz --build /pkg "/w/$deb" >/dev/null
 # Every file root-owned, the helper present, no file another package owns. The listing goes
 # to a file first: grep -q on a pipe makes dpkg-deb's tar report a broken pipe.

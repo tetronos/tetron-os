@@ -33,7 +33,7 @@ DEBFULLNAME=TetronOS DEBEMAIL=noreply@tetron.invalid dch -v "$VERSION" -D trixie
 	"Built without the OpenGL video and renderer modules (video_drm3d, renderer_gltex): no libgbm, mesa or LLVM dependency. Touchpad tap-to-click (--touchpad-tap), on by default in /etc/kmscon/kmscon.conf."
 DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b >/tmp/kmscon-build.log 2>&1 || { tail -30 /tmp/kmscon-build.log; exit 1; }
 cd ..
-deb=$(ls kmscon_*_amd64.deb)
+deb=$(ls kmscon_*_"$(dpkg --print-architecture)".deb)
 dpkg-deb -f "$deb" Depends | grep -qE "libgbm|libegl|libgles" && { echo "GL dependency still present" >&2; exit 1; }
 cp "$deb" /out/
 ls -l /out
