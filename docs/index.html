@@ -203,8 +203,8 @@ sudo dd if=tetronos-server-VERSION-amd64.iso \
   <p class="lede">Each edition is a package that pulls in the one below it, so a Server becomes a Desktop with one <code>apt install</code>.</p>
   <div class="tablewrap"><table class="cmp">
     <tr><th>Edition</th><th>For</th><th>What it adds</th><th>ISO size</th></tr>
-    <tr><td>Server<br><code>tetronos-server</code></td><td>headless machines, VMs, ssh</td><td class="us">the core (tetron, tetron-tui, tetron-wm, NetworkManager, VTium with kmscon as fallback), an SSH server, and python3 with python3-apt so Ansible can manage it</td><td>about 380 MB</td></tr>
-    <tr><td>Desktop<br><code>tetronos-desktop</code></td><td>laptops and desktops</td><td class="us">everything in Server, plus wifi, sound, Bluetooth, backlight and battery tools, microcode, tetron-ladybird (the web browser) and the essentials and recommended app collections</td><td>about 1 GB with all firmware</td></tr>
+    <tr><td>Server<br><code>tetronos-server</code></td><td>headless machines, VMs, ssh</td><td class="us">the core (tetron, tetron-tui, tetron-wm, NetworkManager, VTium with kmscon as fallback), an SSH server, and python3 with python3-apt so Ansible can manage it</td><td>under 1 GB</td></tr>
+    <tr><td>Desktop<br><code>tetronos-desktop</code></td><td>laptops and desktops</td><td class="us">everything in Server, plus wifi, sound, Bluetooth, backlight and battery tools, microcode, tetron-ladybird (the web browser) and the essentials and recommended app collections</td><td>under 2 GB with all firmware</td></tr>
   </table></div>
   <p class="sub">Also in the repository: <code>tetronos-suite</code>, the core plus the recommended collection, the tetron web dashboard and its message board. Minimal and Full editions are planned.</p>
 </div></section>
