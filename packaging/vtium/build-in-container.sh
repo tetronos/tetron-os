@@ -8,9 +8,12 @@
 # sixel pictures, the vtium-image helper), logind (key-suspend through sd-bus), split (most of
 # vtium runs without root), gpu (GLES through libEGL and libgbm, loaded at run time with dlopen:
 # no package dependency, off unless hwaccel is set). Mounts: /src (this directory, read-only),
-# /out. Env: VERSION (the full deb version, for example 0.1.0~alpha.12-1tetronos1).
+# /out, and optionally /faces (CulletMono-Regular.ttf and -Bold.ttf, used instead of building
+# Cullet Mono; they must match vtium's pins). Env: VERSION (the full deb version, for example 0.1.0~alpha.12-1tetronos1).
 set -e
 export DEBIAN_FRONTEND=noninteractive
+# The container's architecture: amd64 here, arm64 for the Raspberry Pi image (docker --platform linux/arm64).
+ARCH=$(dpkg --print-architecture)
 : "${VERSION:?VERSION is required}"
 UPSTREAM=0.1.0-alpha.12
 SRC_SHA256=b0b0c3ae43fa001a1285e7aa898fe02a0ef3c2b1b7416bb4863c8dfd45fbd2c1
@@ -42,14 +45,20 @@ log=/tmp/vtium-build.log
 # Chained with &&: set -e does not apply inside a list that is followed by ||.
 {
 	make font-files &&
-	make cullet-mono &&
+	if [ -f /faces/CulletMono-Regular.ttf ] && [ -f /faces/CulletMono-Bold.ttf ]; then
+		# Faces built elsewhere (the arm64 build: FontForge there writes different bytes, a font
+		# file is the same on every architecture). The check holds them to vtium's pins.
+		mkdir -p target/cullet-mono && cp /faces/CulletMono-*.ttf target/cullet-mono/ && make cullet-mono-check
+	else
+		make cullet-mono
+	fi &&
 	make install DESTDIR=/pkg PREFIX=/usr PKGNAME=vtium FEATURES="$FEATURES" HWACCEL=off CARGO_BUILD_FLAGS=--frozen &&
 	make install-terminfo DESTDIR=/pkg PREFIX=/usr PKGNAME=vtium
 } >"$log" 2>&1 || { tail -60 "$log"; exit 1; }
 
 # Control files. Depends from the binaries' shared libraries (dpkg-shlibdeps needs a debian/control).
 mkdir -p debian /pkg/DEBIAN
-printf 'Source: vtium\n\nPackage: vtium\nArchitecture: amd64\n' > debian/control
+printf 'Source: vtium\n\nPackage: vtium\nArchitecture: %s\n' "$ARCH" > debian/control
 ls -l /pkg/usr/bin
 deps=$(dpkg-shlibdeps -O -e/pkg/usr/bin/vtium -e/pkg/usr/bin/vtium-config -e/pkg/usr/bin/vtium-clipboard \
 	-e/pkg/usr/bin/vtium-image 2>/tmp/shlibdeps.err | sed -n 's/^shlibs:Depends=//p')
@@ -58,7 +67,7 @@ size=$(du -sk --exclude=DEBIAN /pkg | cut -f1)
 cat > /pkg/DEBIAN/control <<CTL
 Package: vtium
 Version: $VERSION
-Architecture: amd64
+Architecture: $ARCH
 Maintainer: TetronOS <noreply@tetron.invalid>
 Installed-Size: $size
 Depends: $deps, systemd
@@ -85,7 +94,7 @@ if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 PI
 chmod 755 /pkg/DEBIAN/postinst
 
-deb="vtium_${VERSION}_amd64.deb"
+deb="vtium_${VERSION}_${ARCH}.deb"
 dpkg-deb --root-owner-group -Zxz --build /pkg "/w/$deb" >/dev/null
 # Every file root-owned, the helper present, no file another package owns. The listing goes
 # to a file first: grep -q on a pipe makes dpkg-deb's tar report a broken pipe.
