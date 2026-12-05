@@ -48,25 +48,25 @@ sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.5/t
 [[package]]
 name = "tetron-wm"
 kind = "deb"
-version = "0.15.34"
+version = "0.15.38"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-wm --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.34/tetron-wm_0.15.34-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.34/tetron-wm_0.15.34-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.38/tetron-wm_0.15.38-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.38/tetron-wm_0.15.38-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-wm-desktop"
 kind = "deb"
-version = "0.15.34"
+version = "0.15.38"
 revision = "1"
 arch = "all"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.34/tetron-wm-desktop_0.15.34-1_all.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.34/tetron-wm-desktop_0.15.34-1_all.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.38/tetron-wm-desktop_0.15.38-1_all.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.38/tetron-wm-desktop_0.15.38-1_all.deb.sha256"
 
 [[package]]
 name = "tetron-wm-essentials"
@@ -330,14 +330,14 @@ mode = "0755"
 [[package]]
 name = "tetronos-install"
 kind = "deb"
-version = "0.15.2"
+version = "0.15.3"
 revision = "1"
 arch = "amd64"
 smoke = "tetronos-install-tui --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetronos-install/releases/download/v0.15.2/tetronos-install_0.15.2-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetronos-install/releases/download/v0.15.2/tetronos-install_0.15.2-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetronos-install/releases/download/v0.15.3/tetronos-install_0.15.3-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetronos-install/releases/download/v0.15.3/tetronos-install_0.15.3-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetronos-apt-source"
@@ -451,7 +451,7 @@ depends = ["tetron (>= 0.15.3)", "tetron-tui (>= 0.15)", "tetron-wm (>= 0.15)",
            "tetronos-base-config (>= 0.15.0-8)", "tetronos-base-config (<< 0.16)", "tetronos-apt-source (>= 0.15.0-2)", "tetronos-apt-source (<< 0.16)",
            "tetronos-nerd-font-symbols (>= 0.15.0-1)", "tetronos-nerd-font-symbols (<< 0.16)", "network-manager", "curl", "iputils-ping",
            "kmscon (>= 10)", "libpam-systemd", "dbus-user-session",
-           "tetronos-install (>= 0.15.0-10)", "tetronos-install (<< 0.16)",
+           "tetronos-install (>= 0.15.3)", "tetronos-install (<< 0.16)",
            "tetronos-console (>= 0.15.0-6)", "tetronos-console (<< 0.16)", "fonts-dejavu-core"]
 
 [[package]]
