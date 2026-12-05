@@ -1,10 +1,11 @@
-# Start tetron-wm in a login shell on the primary console. vtium and kmscon
+# Start tetron-wm in a login shell on the tetron console. vtium and kmscon
 # run the login on a pts, so the console is found by walking up to a vtium
-# or kmscon process; a raw tty1 also counts. Never over ssh, never inside
-# tetron-wm.
+# or kmscon process: every vtium VT (F3, and F4 and F5 for more users). A raw
+# tty3 (vtium's own getty fallback) also counts; tty1, the rescue login, never.
+# Never over ssh, never inside tetron-wm.
 if [ -z "$TETRON_WM_ACTIVE" ] && [ -z "$SSH_CONNECTION" ] && [ -x /usr/bin/tetron-session ]; then
 	_tw=0
-	[ "$(tty)" = /dev/tty1 ] && _tw=1
+	[ "$(tty)" = /dev/tty3 ] && _tw=1
 	_p=$PPID
 	while [ "$_tw" = 0 ] && [ "${_p:-0}" -gt 1 ]; do
 		case "$(cat /proc/$_p/comm 2>/dev/null)" in vtium*|kmscon) _tw=1 ;; esac

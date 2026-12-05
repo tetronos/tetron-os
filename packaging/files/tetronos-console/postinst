@@ -1,17 +1,48 @@
 #!/bin/sh
-# vtium replaces the kernel getty on tty1, live medium and installed system alike. An upgrade from
-# the kmscon console switches at the next boot; a running session is not touched. kmscon stays
-# installed as the fallback (vtium-getty@ drop-in), its drop-in included.
+# The console layout (spec TetronosConsoleLayout): F1 getty@tty1, the rescue login; F3 vtium@tty3,
+# the tetron console; F4 and F5 vtium login prompts that logind starts on demand. An upgrade from
+# the tty1 console (0.15.0-5 or older) moves at the next boot; a running session is not touched,
+# so this script enables and disables, never starts or stops. kmscon stays installed as the
+# fallback (vtium-getty@ drop-in).
 set -e
-if [ "$1" = configure ]; then
-	# kmscon first: enabling kmsconvt@tty1 made the alias autovt@tty1 to kmsconvt@.service, which
-	# systemctl disable leaves behind and which makes enabling vtium@tty1 fail.
-	systemctl disable kmsconvt@tty1.service 2>/dev/null || true
-	case "$(readlink /etc/systemd/system/autovt@tty1.service 2>/dev/null)" in
-	*/kmsconvt@.service) rm -f /etc/systemd/system/autovt@tty1.service ;;
+W=/etc/systemd/system
+# Remove autovt@ttyN when it points to a console unit of ours (systemctl disable leaves it, and it
+# makes enabling another unit on that VT fail).
+drop_autovt() {
+	case "$(readlink "$W/autovt@$1.service" 2>/dev/null)" in
+	*/vtium@.service|*/kmsconvt@.service) rm -f "$W/autovt@$1.service" ;;
 	esac
-	systemctl disable getty@tty1.service
-	systemctl enable vtium@tty1.service
+}
+# Move an admin's drop-ins (an autologin) from the tty1 unit to the tty3 one; tty3's own files win.
+move_dropins() {
+	[ -d "$W/$1@tty1.service.d" ] || return 0
+	mkdir -p "$W/$1@tty3.service.d"
+	for f in "$W/$1@tty1.service.d"/*; do
+		[ -e "$f" ] || continue
+		[ -e "$W/$1@tty3.service.d/${f##*/}" ] || mv "$f" "$W/$1@tty3.service.d/"
+	done
+	rm -f "$W/$1@tty1.service.d"/* 2>/dev/null || true
+	rmdir "$W/$1@tty1.service.d" "$W/$1@tty3.service.d" 2>/dev/null || true
+}
+if [ "$1" = configure ]; then
+	moved=
+	if [ -e "$W/getty.target.wants/vtium@tty1.service" ] || [ -e "$W/getty.target.wants/kmsconvt@tty1.service" ]; then
+		moved=1
+	fi
+	systemctl disable vtium@tty1.service kmsconvt@tty1.service kmsconvt@tty3.service 2>/dev/null || true
+	for t in tty1 tty3; do drop_autovt "$t"; done
+	move_dropins vtium
+	move_dropins kmsconvt
+	systemctl enable getty@tty1.service
+	systemctl enable vtium@tty3.service
+	systemctl enable tetron-console-switch-to-tty3.service
+	# Per instance only: a link for the template autovt@.service would put vtium on tty1 as well.
+	for t in tty4 tty5; do
+		[ -e "$W/autovt@$t.service" ] || [ -L "$W/autovt@$t.service" ] || ln -s /usr/lib/systemd/system/vtium@.service "$W/autovt@$t.service"
+	done
+	if [ -n "$moved" ]; then
+		echo "tetronos-console: the tetron console moves to Ctrl+Alt+F3 at the next boot; Ctrl+Alt+F1 becomes a plain login."
+	fi
 	# vtium renders only the fonts /etc/vtium/batch.conf lists, and without the file it
 	# uses its fresh-install list. vtium.conf names DejaVu Sans Mono: write the file as
 	# that list plus DejaVu (marked as ours, for purge), or add DejaVu to the admin's.

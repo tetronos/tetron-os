@@ -1,0 +1,18 @@
+# Show the tetron console (tty3) at boot when no display manager is enabled (TetronosConsoleLayout).
+# vtium runs with --no-switchvt, so this unit alone decides what the screen shows. systemd checks the
+# conditions at every boot: installing or removing a desktop needs no change here. The installer
+# (kernel line tetronos.install) keeps tty1. logind switches the VT (Seat.SwitchTo), as chvt would; busctl
+# comes with systemd, chvt (kbd) is not installed on TetronOS.
+[Unit]
+Description=Show the tetron console (tty3) at boot
+After=vtium@tty3.service kmsconvt@tty3.service systemd-logind.service
+Wants=systemd-logind.service
+ConditionPathExists=!/etc/systemd/system/display-manager.service
+ConditionKernelCommandLine=!tetronos.install
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/busctl call org.freedesktop.login1 /org/freedesktop/login1/seat/seat0 org.freedesktop.login1.Seat SwitchTo u 3
+
+[Install]
+WantedBy=multi-user.target

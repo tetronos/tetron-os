@@ -37,8 +37,11 @@ while IFS='|' read -r name version smoke; do
 		check "systemd-analyze verify $u" systemd-analyze verify --man=no "$u"
 		# The cleanup of a leftover temporary ssh login must run at every boot: it is enabled on purpose
 		# (and does nothing unless a state file is there).
-		[ "$(basename "$u")" = tetronos-ssh-temp-cleanup.service ] ||
-			check "unit not enabled by package" sh -c "! [ -e /etc/systemd/system/multi-user.target.wants/$(basename "$u") ]"
+		# tetronos-console enables the switch to the tetron console (TetronosConsoleLayout), as it enables vtium@tty3.
+		case "$(basename "$u")" in
+		tetronos-ssh-temp-cleanup.service|tetron-console-switch-to-tty3.service) ;;
+		*) check "unit not enabled by package" sh -c "! [ -e /etc/systemd/system/multi-user.target.wants/$(basename "$u") ]" ;;
+		esac
 	done
 	[ "$name" = tetron ] && {
 		check "group tetron created" getent group tetron
@@ -67,7 +70,9 @@ while IFS='|' read -r name version smoke; do
 		check "ping sysctl drop-in installed" grep -q '^net.ipv4.ping_group_range = 0 2147483647$' /usr/lib/sysctl.d/50-tetronos-ping.conf
 		check "tetronos-ssh-temp installed and says off" sh -c 'tetronos-ssh-temp status | grep -qx off && tetronos-ssh-temp status --json | grep -q "\"on\":false"'
 		check "ssh-temp cleanup unit enabled" test -e /etc/systemd/system/multi-user.target.wants/tetronos-ssh-temp-cleanup.service
-		check "default target is multi-user" sh -c '[ "$(readlink /etc/systemd/system/default.target)" = /usr/lib/systemd/system/multi-user.target ]'
+		check "default target is graphical" sh -c '[ "$(readlink /etc/systemd/system/default.target)" = /usr/lib/systemd/system/graphical.target ]'
+		check "an admin's default target stays" sh -c 'ln -sf /usr/lib/systemd/system/rescue.target /etc/systemd/system/default.target && /var/lib/dpkg/info/tetronos-base-config.postinst configure && [ "$(readlink /etc/systemd/system/default.target)" = /usr/lib/systemd/system/rescue.target ]; r=$?; ln -sf /usr/lib/systemd/system/graphical.target /etc/systemd/system/default.target; exit $r'
+		check "the multi-user link of earlier revisions becomes graphical" sh -c 'ln -sf /usr/lib/systemd/system/multi-user.target /etc/systemd/system/default.target && /var/lib/dpkg/info/tetronos-base-config.postinst configure && [ "$(readlink /etc/systemd/system/default.target)" = /usr/lib/systemd/system/graphical.target ]'
 		check "ssh-temp cleanup at boot calls no systemctl and clears the state" sh -c 'd=$(mktemp -d); printf "#!/bin/sh\necho \"\$@\" >> $d/calls\n" > $d/systemctl; cp $d/systemctl $d/loginctl; chmod +x $d/systemctl $d/loginctl; mkdir -p /var/lib/tetronos/ssh-temp; printf "user=nosuchtest\ncreated=0\noldhash=\nwas_active=1\nwas_enabled=1\n" > /var/lib/tetronos/ssh-temp/state; PATH=$d:$PATH tetronos-ssh-temp cleanup; [ ! -e $d/calls ] && [ ! -e /var/lib/tetronos/ssh-temp/state ]'
 		check "ssh-temp cleanup unit has a start timeout" grep -q '^TimeoutStartSec=30' /usr/lib/systemd/system/tetronos-ssh-temp-cleanup.service
 		check "apt lean config installed" sh -c 'grep -q "^Dir::Cache::pkgcache \"\";" /etc/apt/apt.conf.d/90tetronos-lean && grep -q "^Acquire::Languages \"none\";" /etc/apt/apt.conf.d/90tetronos-lean'
@@ -90,18 +95,33 @@ while IFS='|' read -r name version smoke; do
 		check "tetron available from the tetronos repo" sh -c 'apt-cache policy tetron | grep -q "tetronos.github.io/apt stable/main"'
 	}
 	[ "$name" = tetronos-console ] && {
-		check "vtium@tty1 enabled" systemctl is-enabled vtium@tty1.service
-		check "kmsconvt@tty1 not enabled (fallback only)" sh -c '! systemctl is-enabled kmsconvt@tty1.service'
-		check "getty@tty1 disabled" sh -c '! systemctl is-enabled getty@tty1.service'
-		check "vtium drop-in parses" systemd-analyze verify --man=no vtium@tty1.service
+		# The layout (TetronosConsoleLayout): F1 rescue getty, F3 vtium, F4 and F5 vtium on demand.
+		check "vtium@tty3 enabled" systemctl is-enabled vtium@tty3.service
+		check "vtium@tty1 not enabled" sh -c '! systemctl is-enabled vtium@tty1.service'
+		check "kmsconvt@tty3 not enabled (fallback only)" sh -c '! systemctl is-enabled kmsconvt@tty3.service'
+		check "getty@tty1 enabled (rescue login)" systemctl is-enabled getty@tty1.service
+		check "autovt@tty4 and tty5 link to vtium" sh -c 'for t in 4 5; do [ "$(readlink /etc/systemd/system/autovt@tty$t.service)" = /usr/lib/systemd/system/vtium@.service ] || exit 1; done'
+		check "no template autovt@ link (tty1 stays getty)" sh -c '! test -e /etc/systemd/system/autovt@.service && ! test -L /etc/systemd/system/autovt@tty1.service'
+		check "switch unit enabled" systemctl is-enabled tetron-console-switch-to-tty3.service
+		check "switch unit skips when a display manager is enabled" grep -qx 'ConditionPathExists=!/etc/systemd/system/display-manager.service' /usr/lib/systemd/system/tetron-console-switch-to-tty3.service
+		check "switch unit skips the installer" grep -qx 'ConditionKernelCommandLine=!tetronos.install' /usr/lib/systemd/system/tetron-console-switch-to-tty3.service
+		check "switch unit parses" systemd-analyze verify --man=no tetron-console-switch-to-tty3.service
+		check "issue line names F3 and F1" sh -c 'grep -q "Ctrl+Alt+F3" /etc/issue.d/tetronos-console.issue && grep -q "Ctrl+Alt+F1" /etc/issue.d/tetronos-console.issue'
+		# agetty needs a terminal: script gives it one
+		check "agetty shows the issue line" sh -c 'script -qc "agetty --show-issue" /dev/null | grep -q "Ctrl+Alt+F3"'
+		check "vtium drop-in parses" systemd-analyze verify --man=no vtium@tty3.service
 		# no systemd as pid 1 in the container: read the unit files, systemctl show can not load them
 		check "vtium fails over to vtium-getty@" grep -qx "OnFailure=vtium-getty@%i.service" /usr/lib/systemd/system/vtium@.service
 		# Before=display-manager.service with After=plymouth-quit-wait.service hangs a splash boot next to a display manager (patch 0002)
 		check "vtium@ does not wait on the display manager" sh -c '! grep -q "^Before=.*display-manager\.service" /usr/lib/systemd/system/vtium@.service'
 		check "vtium-getty@ runs the TetronOS fallback" grep -qx "ExecStart=/usr/libexec/tetronos/console-fallback %i" /usr/lib/systemd/system/vtium-getty@.service.d/10-tetronos-console.conf
 		check "console-fallback parses" sh -n /usr/libexec/tetronos/console-fallback
-		check "vtium-getty@ drop-in parses" systemd-analyze verify --man=no vtium-getty@tty1.service
-		check "kmscon drop-in parses" systemd-analyze verify --man=no kmsconvt@tty1.service
+		check "vtium-getty@ drop-in parses" systemd-analyze verify --man=no vtium-getty@tty3.service
+		check "kmscon drop-in parses" systemd-analyze verify --man=no kmsconvt@tty3.service
+		check "session hook: tty3 counts, tty1 (rescue) does not" sh -c 'grep -q "= /dev/tty3 ] && _tw=1" /etc/profile.d/tetronos-session.sh && ! grep -q "/dev/tty1" /etc/profile.d/tetronos-session.sh'
+		# An upgrade from the tty1 console: enabled vtium@tty1 with an autologin drop-in moves to tty3.
+		check "upgrade from tty1 moves the console and its autologin" sh -c 'W=/etc/systemd/system; systemctl disable -q vtium@tty3.service; systemctl disable -q getty@tty1.service; rm -f $W/autovt@tty3.service; systemctl enable -q vtium@tty1.service; mkdir -p $W/vtium@tty1.service.d && echo "# test" > $W/vtium@tty1.service.d/autologin.conf; out=$(/var/lib/dpkg/info/tetronos-console.postinst configure 2>&1); echo "$out" | grep -q "Ctrl+Alt+F3" && systemctl -q is-enabled vtium@tty3.service && systemctl -q is-enabled getty@tty1.service && ! systemctl -q is-enabled vtium@tty1.service && ! test -e $W/autovt@tty1.service && test -f $W/vtium@tty3.service.d/autologin.conf && ! test -e $W/vtium@tty1.service.d; r=$?; rm -rf $W/vtium@tty3.service.d; exit $r'
+		check "a fresh configure prints no move notice" sh -c '! /var/lib/dpkg/info/tetronos-console.postinst configure 2>&1 | grep -q "Ctrl+Alt+F3"'
 		check "vtium.conf is valid" vtium check-config /etc/vtium/vtium.conf
 		check "vtium.conf is a conffile" sh -c "dpkg-query -W -f '\${Conffiles}' tetronos-console | grep -q /etc/vtium/vtium.conf"
 		check "profile.d hook parses" sh -n /etc/profile.d/tetronos-session.sh
@@ -133,10 +153,11 @@ for name in $(for n in $installed; do echo $n; done | tac); do
 		check "keyring gone after purge" sh -c '! test -e /usr/share/keyrings/tetronos-archive-keyring.gpg'
 	}
 	[ "$name" = tetronos-console ] && {
-		check "getty@tty1 enabled again" systemctl is-enabled getty@tty1.service
-		check "vtium@tty1 not enabled" sh -c '! systemctl is-enabled vtium@tty1.service'
-		check "autovt@tty1 alias to vtium removed" sh -c '! test -L /etc/systemd/system/autovt@tty1.service'
-		check "kmsconvt@tty1 not enabled" sh -c '! systemctl is-enabled kmsconvt@tty1.service'
+		check "getty@tty1 still enabled" systemctl is-enabled getty@tty1.service
+		check "vtium@tty3 not enabled" sh -c '! systemctl is-enabled vtium@tty3.service'
+		check "autovt@tty3 to tty5 links to vtium removed" sh -c '! test -L /etc/systemd/system/autovt@tty3.service && ! test -L /etc/systemd/system/autovt@tty4.service && ! test -L /etc/systemd/system/autovt@tty5.service'
+		check "switch unit not enabled" sh -c '! test -e /etc/systemd/system/multi-user.target.wants/tetron-console-switch-to-tty3.service'
+		check "kmsconvt@tty3 not enabled" sh -c '! systemctl is-enabled kmsconvt@tty3.service'
 		check "batch.conf written by the package gone after purge" sh -c '! test -e /etc/vtium/batch.conf'
 	}
 done
