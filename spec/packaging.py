@@ -80,7 +80,8 @@ class TetronosBaseConfig(Requirement):
     graphical.target the default boot target (symlink
     /etc/systemd/system/default.target), and on an upgrade replaces the
     multi-user.target symlink that earlier revisions made (USER 2026-11-21
-    chose multi-user.target while TetronOS had no display manager). Without a
+    chose multi-user.target while TetronOS had no display manager); a target the
+    admin chose stays. Without a
     display manager graphical.target boots the same as multi-user.target; when
     the user installs a desktop (lightdm, gdm3, sddm) its display manager starts
     at boot with no further step, and tetron-console-switch-to-tty3.service
@@ -381,7 +382,8 @@ class TetronosConsoleLayout(Requirement):
     the rescue console. vtium runs with --no-switchvt everywhere. What the screen shows
     at boot is decided by tetron-console-switch-to-tty3.service (in
     /usr/lib/systemd/system, enabled by the postinst, WantedBy=multi-user.target): a
-    oneshot, After=vtium@tty3.service, that runs chvt 3 when no display manager is
+    oneshot, After=vtium@tty3.service, that switches to tty3 through logind (busctl
+    Seat.SwitchTo; chvt comes with kbd, which TetronOS does not install) when no display manager is
     enabled (ConditionPathExists=!/etc/systemd/system/display-manager.service) and the
     installer is not running (ConditionKernelCommandLine=!tetronos.install). systemd
     checks the condition at every boot, so installing or removing a desktop needs no
