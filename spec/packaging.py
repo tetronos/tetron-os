@@ -396,8 +396,8 @@ class TetronosConsoleLayout(Requirement):
     units, and prints that the console is now on Ctrl+Alt+F3 and F1 is a plain login. It
     never stops a unit: a running session is untouched and the move takes effect at the
     next boot. Removing the package disables vtium@tty3 and the switch unit, removes the
-    autovt links for tty3, tty4 and tty5 that point to vtium@.service, and enables
-    getty@tty1 and getty@tty3."""
+    autovt links for tty3, tty4 and tty5 that point to vtium@.service (logind then
+    starts its plain getty there again, as on Debian), and enables getty@tty1."""
 
 
 class TetronosLiveConfig(Requirement):
