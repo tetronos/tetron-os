@@ -57,7 +57,11 @@ class TetronFirstBootOperator(Requirement):
     argv, the journal or a log; only the step names and outcomes are logged.
     Packages never enable units: the image enables it (live hook), the
     installer enables it on the target. tetronos-core Depends on it
-    (USER 2026-11-04, join plan decisions 13 and 14)."""
+    (USER 2026-11-04, join plan decisions 13 and 14). Since 0.15.0-5 it
+    no longer enables tetron-wm's full screen video helper
+    (tetron-wm-fullscreen@USER on tty9), and the Desktop image no longer
+    enables it for the live user: vtium shows video at full resolution (USER
+    2026-12-05). An instance enabled on an existing system is left as it is."""
 
 
 class TetronosBaseConfig(Requirement):
@@ -73,10 +77,16 @@ class TetronosBaseConfig(Requirement):
     through ICMP datagram sockets: the image loses ping's cap_net_raw file
     capability, and the kernel default range "1 0" allows nobody (VM test
     2026-11-05). This is the systemd upstream default. Its postinst makes
-    multi-user.target the default boot target (symlink
-    /etc/systemd/system/default.target): there is no display manager, the
-    desktop starts after the console login on tty1 (USER 2026-11-21); its
-    postrm removes the symlink again when it still points there.
+    graphical.target the default boot target (symlink
+    /etc/systemd/system/default.target), and on an upgrade replaces the
+    multi-user.target symlink that earlier revisions made (USER 2026-11-21
+    chose multi-user.target while TetronOS had no display manager). Without a
+    display manager graphical.target boots the same as multi-user.target; when
+    the user installs a desktop (lightdm, gdm3, sddm) its display manager starts
+    at boot with no further step, and tetron-console-switch-to-tty3.service
+    then leaves the screen to it (TetronosConsoleLayout, USER 2026-12-05). Its
+    postrm removes the symlink again when it still points to graphical.target
+    or multi-user.target.
     tetronos-ssh-temp cleanup (run at boot by
     tetronos-ssh-temp-cleanup.service, Before=ssh.service) makes no systemctl
     or loginctl call: stopping or reloading ssh.service there waits for
@@ -310,8 +320,8 @@ class LocalPackagesBuiltHere(Requirement):
 
 
 class TetronosConsole(Requirement):
-    """tetronos-console puts the vtium console on tty1 and starts tetron-wm
-    at login (since 0.15.0-3; kmscon before, plan
+    """tetronos-console puts the vtium console on tty3 and starts tetron-wm
+    at login (tty3 since 0.15.0-6, TetronosConsoleLayout; tty1 from 0.15.0-3; kmscon before, plan
     DO-NOT-COMMIT/PLAN_TetronOS_VTium_default_console_and_kitty_images.md M7).
     It Depends on vtium (>= 0.1.0~alpha.12-1tetronos2) since 0.15.0-5, the unit
     without the display manager ordering (VtiumUnitNoDisplayManagerOrdering).
@@ -345,16 +355,49 @@ class TetronosConsole(Requirement):
     crash: a shell on the console to edit ~/.bashrc, no login loop; exiting
     it logs out, USER 2026-11-21); /etc/profile.d/tetronos-session.sh,
     which runs tetron-session only in a login shell under vtium or kmscon
-    (an ancestor process) or on tty1, never over ssh, never inside
-    tetron-wm. Its postinst enables vtium@tty1 and disables kmsconvt@tty1
-    and getty@tty1 (an upgrade from the kmscon console switches at the next
-    boot, a running session is not touched); removing the package disables
-    vtium@tty1, removes the autovt@tty1 alias that enabling it made (systemctl
-    disable leaves it), and enables getty@tty1.
+    (an ancestor process, so every vtium VT: F3, F4 and F5) or on a raw tty3
+    (vtium's own getty fallback), never on tty1 (the rescue console), never over
+    ssh, never inside tetron-wm. The postinst and postrm follow
+    TetronosConsoleLayout.
     The installer keeps this package, so the first login of an installed
     system lands in the desktop (found on the P1 2026-11-20: the console and
     session script were in tetronos-live-config, which the installer purges,
     so the installed system had a plain getty and no desktop or mouse)."""
+
+
+class TetronosConsoleLayout(Requirement):
+    """The virtual console layout of TetronOS (USER 2026-12-05, tetron-wm plan
+    DO-NOT-COMMIT/planning/plans/2026-12-05-PLAN_tetron_console_tty3_layout_desktop_coexistence_multiuser_login.md).
+    F1 is getty@tty1, the rescue console, on every system and always enabled: a broken
+    console or tetron-wm still leaves a way in, and tty1 keeps the kernel console, boot
+    messages, emergency shells and the gdm and sddm greeters. F3 is vtium@tty3, the
+    tetron console: a login prompt, then that user's tetron-wm. tty3 is used by no
+    display manager (lightdm F7, gdm and sddm greeters F1, gdm's first session F2) and
+    not by logind's reserve (F6). F4 and F5 are vtium login prompts for more users at
+    the same time, started by logind when someone switches there: per-instance links
+    /etc/systemd/system/autovt@tty4.service and autovt@tty5.service to
+    /usr/lib/systemd/system/vtium@.service. The template autovt@.service is never
+    linked: logind would then put vtium on tty1 and the reserve tty6 as well, replacing
+    the rescue console. vtium runs with --no-switchvt everywhere. What the screen shows
+    at boot is decided by tetron-console-switch-to-tty3.service (in
+    /usr/lib/systemd/system, enabled by the postinst, WantedBy=multi-user.target): a
+    oneshot, After=vtium@tty3.service, that runs chvt 3 when no display manager is
+    enabled (ConditionPathExists=!/etc/systemd/system/display-manager.service) and the
+    installer is not running (ConditionKernelCommandLine=!tetronos.install). systemd
+    checks the condition at every boot, so installing or removing a desktop needs no
+    reconfiguration; vtium's own switchvt is not used for this, because next to a display
+    manager both would switch and the last one would win. /etc/issue.d/tetronos-console.issue
+    adds a line to every login prompt: Ctrl+Alt+F3 is the tetron console, Ctrl+Alt+F1 the
+    rescue login. The postinst enables vtium@tty3, the switch unit and getty@tty1 and makes
+    the F4 and F5 links. On an upgrade from tty1 (0.15.0-5 or older) it also disables
+    vtium@tty1 and kmsconvt@tty1, removes autovt@tty1 when it points to vtium@.service
+    or kmsconvt@.service, moves an admin's autologin drop-ins
+    (/etc/systemd/system/vtium@tty1.service.d/ and kmsconvt@tty1.service.d/) to the tty3
+    units, and prints that the console is now on Ctrl+Alt+F3 and F1 is a plain login. It
+    never stops a unit: a running session is untouched and the move takes effect at the
+    next boot. Removing the package disables vtium@tty3 and the switch unit, removes the
+    autovt links for tty3, tty4 and tty5 that point to vtium@.service, and enables
+    getty@tty1 and getty@tty3."""
 
 
 class TetronosLiveConfig(Requirement):
@@ -363,11 +406,11 @@ class TetronosLiveConfig(Requirement):
     or tetronos-suite. It Depends on tetronos-core, tetronos-console,
     live-boot, live-config, live-config-systemd, user-setup (live-config
     creates the live user only with it, and the image installs no
-    Recommends) and sudo, and ships the vtium@tty1 and kmsconvt@tty1
+    Recommends) and sudo, and ships the vtium@tty3 and kmsconvt@tty3
     drop-ins in /usr/lib/systemd/system that add agetty autologin of the live
     user tetronos on top of the console of tetronos-console (vtium through
-    its --login option, which overrides vtium.conf's login key for tty1
-    alone; kmscon for the fallback), tetronos-live-leave and
+    its --login option, which overrides vtium.conf's login key for tty3
+    alone; kmscon for the fallback; tty3 since 0.15.0-9, TetronosConsoleLayout), tetronos-live-leave and
     the live ssh password units. The live user tetronos and its passwordless
     sudo come from live-config (username=tetronos on the kernel command
     line). The user is not named tetron: that name is the tetron daemon's
@@ -547,7 +590,7 @@ class VtiumPackage(Requirement):
     silently (the 2026-11-29 VM spike). postinst runs systemd-sysusers for vtium-image.conf
     and vtium-split.conf. Version 0.1.0~alpha.12-1tetronos2 (the tilde sorts the alpha
     below a later 0.1.0; revision 2 is VtiumUnitNoDisplayManagerOrdering). Installing the package changes no console: tetronos-console
-    chooses which console runs on tty1. Plan: DO-NOT-COMMIT/PLAN_TetronOS_VTium_default_console_and_kitty_images.md."""
+    chooses which console runs on tty3. Plan: DO-NOT-COMMIT/PLAN_TetronOS_VTium_default_console_and_kitty_images.md."""
 
 
 class VtiumTouchpadTap(Requirement):
@@ -574,8 +617,8 @@ class VtiumUnitNoDisplayManagerOrdering(Requirement):
     cycle, because one wait is a running process. This hung the boot of desktops on which
     tetron-wm's suite installer had enabled vtium@tty1 next to lightdm. kmsconvt@ and getty@
     lack the line and are not affected. Given up: upstream's ADR-1500 D7 ordering, which kept
-    a display manager from taking a VT vtium claims at boot; vtium stays off VT 1, which an
-    enabled display manager keeps. tetronos-console Depends on this revision, so a TetronOS
+    a display manager from taking a VT vtium claims at boot; vtium is on tty3 to tty5, which
+    no display manager uses (TetronosConsoleLayout). tetronos-console Depends on this revision, so a TetronOS
     console never pairs with the old unit. Proposed upstream; dropped once upstream ships it.
     Plan: tetron-wm DO-NOT-COMMIT/PLAN_tetron-wm_vtium_display_manager_boot_deadlock.md."""
 
@@ -597,7 +640,8 @@ class TetronosInstallPackage(Requirement):
     removed the tty1 login of every normal boot, seen on the P1 2026-11-20):
     it creates /run/tetronos-install-active while it runs, and drop-ins for
     vtium@.service, kmsconvt@.service and getty@.service skip on that file;
-    when it ends it starts vtium@tty1 where that is enabled, else kmsconvt@tty1.
+    when it ends it starts vtium@tty3 where that is enabled, else kmsconvt@tty3,
+    and switches to tty3 (the installer stays on tty1; TetronosConsoleLayout).
     The installed grub menu is white on black (USER 2026-11-22: the blue is
     terrible): the installer writes /etc/grub.d/06_tetronos_colors (color_normal,
     color_highlight, menu_color_normal and menu_color_highlight, white/black and
