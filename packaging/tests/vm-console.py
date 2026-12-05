@@ -115,7 +115,8 @@ def console_checks(vm, where, autologin_dropin):
     rc, out = vm.run(f"systemctl cat vtium@tty3 | grep -c '{autologin_dropin}'")
     check(f"{where}: vtium@tty3 has the autologin drop-in {autologin_dropin}", rc == 0, out)
     check(f"{where}: tetron-wm runs on tty3 after the autologin", wm_running(vm))
-    rc, out = vm.run("cat /proc/$(pgrep -x tetron-wm | head -1)/environ | tr '\\0' '\\n' | grep ^TERM=")
+    # The client on the console, not the apphost user service (no TERM), which can have the lowest PID.
+    rc, out = vm.run("for p in $(pgrep -x tetron-wm); do echo \"$p $(tr '\\0' ' ' < /proc/$p/cmdline) $(tr '\\0' '\\n' < /proc/$p/environ | grep ^TERM=)\"; done")
     check(f"{where}: tetron-wm TERM=xterm-vtium", "TERM=xterm-vtium" in out, out)
     rc, out = vm.run("pgrep -x kmscon >/dev/null"); check(f"{where}: no kmscon process", rc != 0)
 
