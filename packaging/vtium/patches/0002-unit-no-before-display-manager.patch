@@ -1,0 +1,28 @@
+vtium@.service: drop Before=display-manager.service (boot hang with a splash screen).
+
+With After=plymouth-quit-wait.service, Before=display-manager.service makes a boot with plymouth (quiet splash, the default on Debian, Ubuntu and Mint desktops) hang at the splash when vtium is enabled at boot and a display manager is enabled. The display manager waits for vtium, vtium waits for plymouth-quit-wait, and plymouth quits only when the display manager starts: lightdm and gdm quit it themselves and conflict with plymouth-quit.service. systemd reports no cycle, because one wait is a running plymouth --wait, not a unit dependency, so systemd-analyze verify passes. Seen on a Debian 13 laptop with lightdm: every normal boot hung, recovery (no splash) booted. kmsconvt@.service and getty@.service order After=plymouth-quit-wait.service with no Before=display-manager.service, and do not hang.
+
+What is given up: the ordering of ADR-1500 D7, which held the display manager back until vtium held its VT open, so that a display manager asking the kernel for a free VT at once (an automatic login) passes vtium's VTs. Without it that race is possible only on the VT a display manager picks for a session at boot; vtium stays off VT 1, which an enabled display manager keeps.
+
+Upstream v0.1.0-alpha.12. Only the unit changes; docs/systemd.md and ADR-1500 still describe the ordering.
+---
+--- a/crates/vtium/install/vtium@.service
++++ b/crates/vtium/install/vtium@.service
+@@ -31,11 +31,12 @@
+ After=rc-local.service
+ After=systemd-vconsole-setup.service
+ Before=getty.target
+-# The display manager starts only once vtium holds its VT open, so a display
+-# manager that asks the kernel for a free VT the moment it starts passes
+-# the VTs vtium claims (ADR-1500 D7). display-manager.service is the alias
+-# that display managers' units take; with none enabled this orders nothing.
+-Before=display-manager.service
++# No Before=display-manager.service: with After=plymouth-quit-wait.service
++# it makes a boot with a splash screen hang. The display manager waits for
++# vtium, vtium waits for plymouth to quit, and plymouth quits only when the
++# display manager starts (lightdm and gdm quit it themselves and conflict
++# with plymouth-quit.service). Keep vtium off the display manager's VT
++# instead: an enabled display manager keeps VT 1.
+ # Conflicts= orders nothing (systemd.unit(5): to have the conflicting unit
+ # stopped before this one starts, an After= or Before= is needed, and stop
+ # jobs then always run before start jobs). Without it, starting vtium while

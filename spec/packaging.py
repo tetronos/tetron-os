@@ -313,6 +313,8 @@ class TetronosConsole(Requirement):
     """tetronos-console puts the vtium console on tty1 and starts tetron-wm
     at login (since 0.15.0-3; kmscon before, plan
     DO-NOT-COMMIT/PLAN_TetronOS_VTium_default_console_and_kitty_images.md M7).
+    It Depends on vtium (>= 0.1.0~alpha.12-1tetronos2) since 0.15.0-5, the unit
+    without the display manager ordering (VtiumUnitNoDisplayManagerOrdering).
     It is part of every edition, live medium and installed system
     alike: tetronos-core Depends on it (with fonts-dejavu-core), and it
     Depends on vtium, kmscon (>= 10) (the fallback; a Depends, not a
@@ -543,8 +545,8 @@ class VtiumPackage(Requirement):
     dpkg-deb --root-owner-group and the build fails if any file is not root/root: vtium
     refuses a /usr/bin/vtium-image owned by another user, and PNG Kitty images then fail
     silently (the 2026-11-29 VM spike). postinst runs systemd-sysusers for vtium-image.conf
-    and vtium-split.conf. Version 0.1.0~alpha.12-1tetronos1 (the tilde sorts the alpha
-    below a later 0.1.0). Installing the package changes no console: tetronos-console
+    and vtium-split.conf. Version 0.1.0~alpha.12-1tetronos2 (the tilde sorts the alpha
+    below a later 0.1.0; revision 2 is VtiumUnitNoDisplayManagerOrdering). Installing the package changes no console: tetronos-console
     chooses which console runs on tty1. Plan: DO-NOT-COMMIT/PLAN_TetronOS_VTium_default_console_and_kitty_images.md."""
 
 
@@ -561,6 +563,21 @@ class VtiumTouchpadTap(Requirement):
     the clicks with synthetic events. tetronos-console turns the key on in
     /etc/vtium/vtium.conf. Not sent upstream unless USER asks (as with kmscon)."""
 
+
+class VtiumUnitNoDisplayManagerOrdering(Requirement):
+    """The vtium@.service of TetronOS's vtium has no Before=display-manager.service:
+    packaging/vtium/patches/0002-unit-no-before-display-manager.patch. With
+    After=plymouth-quit-wait.service that line hangs a boot with a splash screen when vtium
+    is enabled at boot and a display manager is enabled: the display manager waits for vtium,
+    vtium for plymouth, and plymouth quits only when the display manager starts (lightdm and
+    gdm quit it and conflict with plymouth-quit.service). systemd-analyze verify finds no
+    cycle, because one wait is a running process. This hung the boot of desktops on which
+    tetron-wm's suite installer had enabled vtium@tty1 next to lightdm. kmsconvt@ and getty@
+    lack the line and are not affected. Given up: upstream's ADR-1500 D7 ordering, which kept
+    a display manager from taking a VT vtium claims at boot; vtium stays off VT 1, which an
+    enabled display manager keeps. tetronos-console Depends on this revision, so a TetronOS
+    console never pairs with the old unit. Proposed upstream; dropped once upstream ships it.
+    Plan: tetron-wm DO-NOT-COMMIT/PLAN_tetron-wm_vtium_display_manager_boot_deadlock.md."""
 
 class TetronosInstallPackage(Requirement):
     """The installer ships as the deb tetronos-install, a release asset of

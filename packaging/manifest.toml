@@ -185,7 +185,7 @@ build = "kmscon/build-in-container.sh"
 name = "vtium"
 kind = "source"
 version = "0.1.0~alpha.12"
-revision = "1tetronos1"
+revision = "1tetronos2"
 arch = "amd64"
 smoke = "vtium --version"
 build = "vtium/build-in-container.sh"
@@ -370,7 +370,7 @@ mode = "0644"
 name = "tetronos-console"
 kind = "local"
 version = "0.15.0"
-revision = "4"
+revision = "5"
 arch = "all"
 section = "admin"
 description = "TetronOS console: vtium on tty1 that starts tetron-wm at login"
@@ -380,7 +380,7 @@ tetron-wm desktop in the login shell on that console. When vtium fails,
 kmscon takes the VT. Part of every edition, live medium and installed
 system alike; the live ISO adds an autologin on top (tetronos-live-config).
 """
-depends = ["vtium (>= 0.1.0~alpha.12-1tetronos1)", "kmscon (>= 10)", "fonts-dejavu-core", "tetron-wm (>= 0.15)"]
+depends = ["vtium (>= 0.1.0~alpha.12-1tetronos2)", "kmscon (>= 10)", "fonts-dejavu-core", "tetron-wm (>= 0.15)"]
 
 [[package.files]]
 src = "files/tetronos-console/vtium.conf"
