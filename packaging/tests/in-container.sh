@@ -96,6 +96,8 @@ while IFS='|' read -r name version smoke; do
 		check "vtium drop-in parses" systemd-analyze verify --man=no vtium@tty1.service
 		# no systemd as pid 1 in the container: read the unit files, systemctl show can not load them
 		check "vtium fails over to vtium-getty@" grep -qx "OnFailure=vtium-getty@%i.service" /usr/lib/systemd/system/vtium@.service
+		# Before=display-manager.service with After=plymouth-quit-wait.service hangs a splash boot next to a display manager (patch 0002)
+		check "vtium@ does not wait on the display manager" sh -c '! grep -q "^Before=.*display-manager\.service" /usr/lib/systemd/system/vtium@.service'
 		check "vtium-getty@ runs the TetronOS fallback" grep -qx "ExecStart=/usr/libexec/tetronos/console-fallback %i" /usr/lib/systemd/system/vtium-getty@.service.d/10-tetronos-console.conf
 		check "console-fallback parses" sh -n /usr/libexec/tetronos/console-fallback
 		check "vtium-getty@ drop-in parses" systemd-analyze verify --man=no vtium-getty@tty1.service

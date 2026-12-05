@@ -55,6 +55,11 @@ log=/tmp/vtium-build.log
 	make install DESTDIR=/pkg PREFIX=/usr PKGNAME=vtium FEATURES="$FEATURES" HWACCEL=off CARGO_BUILD_FLAGS=--frozen &&
 	make install-terminfo DESTDIR=/pkg PREFIX=/usr PKGNAME=vtium
 } >"$log" 2>&1 || { tail -60 "$log"; exit 1; }
+# Patch 0002 (VtiumUnitNoDisplayManagerOrdering): a unit that still orders Before=display-manager.service
+# hangs a splash boot next to a display manager. Fail here if the patch stopped applying to a new upstream.
+if grep -q '^Before=.*display-manager\.service' /pkg/usr/lib/systemd/system/vtium@.service; then
+	echo "vtium@.service still orders Before=display-manager.service: patch 0002 did not take" >&2; exit 1
+fi
 
 # Control files. Depends from the binaries' shared libraries (dpkg-shlibdeps needs a debian/control).
 mkdir -p debian /pkg/DEBIAN
