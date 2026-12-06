@@ -6,7 +6,7 @@ set -e
 EDITION="${EDITION:-server}"
 : "${FIRMWARE:?FIRMWARE must be none or all (set by scripts/build.sh)}"
 
-APPEND="boot=live components username=tetronos hostname=tetron locales=en_US.UTF-8 keyboard-layouts=us"
+APPEND="boot=live components username=tetronos hostname=tetronos locales=en_US.UTF-8 keyboard-layouts=us"
 case "$EDITION" in
 	server)  APPEND="$APPEND console=tty0 console=ttyS0,115200n8" ;;
 	desktop) APPEND="$APPEND console=ttyS0,115200n8 console=tty0" ;;

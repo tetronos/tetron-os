@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""M7: the vtium console in a VM, live medium, install, installed system, fallback and upgrade.
+"""The vtium console in a VM, live medium, install, installed system, fallback and upgrade
+(spec TetronosConsoleLayout: F1 rescue getty, F3 vtium, F4 and F5 vtium on demand).
 Usage: packaging/tests/vm-console.py ISO OLD_CONSOLE_DEB NEW_CONSOLE_DEB
-  ISO      a live ISO with tetronos-console 0.15.0-3 or later (vtium on tty1)
-  OLD/NEW  tetronos-console .debs for the upgrade step (0.15.0-2 kmscon, 0.15.0-3 vtium)
-Steps: 1. live boot (BIOS): vtium@tty1 with the live autologin, tetron-wm running, kmscon idle;
-tetronos-install --autologin to a virtio disk. 2. installed boot (UEFI): vtium@tty1 with the
-installed autologin, no live drop-ins. 3. fallback: vtium fails to start, kmscon takes tty1.
-4. upgrade: the system put back on 0.15.0-2 (kmscon console, rebooted), then 0.15.0-3 installed
-and rebooted: vtium on tty1, kmsconvt@tty1 disabled. Screenshots of each boot: WORK/*.png.
-Work dir: DO-NOT-COMMIT/work/vm-console. Needs kvm, qemu, OVMF, mke2fs."""
+  ISO      a live ISO with tetronos-console 0.15.0-6 or later (vtium on tty3)
+  OLD/NEW  tetronos-console .debs for the upgrade step (0.15.0-5 vtium on tty1, 0.15.0-6 tty3)
+Steps: 1. live boot (BIOS): vtium@tty3 with the live autologin and shown at boot, tetron-wm
+running, kmscon idle, getty on tty1; tetronos-install --autologin to a virtio disk. 2. installed
+boot (UEFI): the same with the installed autologin, no live drop-ins; F1 stays getty after a
+switch there, F4 starts vtium. 3. fallback: vtium fails to start, kmscon takes tty3. 4. upgrade:
+the system put back on 0.15.0-5 (vtium on tty1 with the autologin, rebooted), then 0.15.0-6
+installed and rebooted: vtium on tty3 with the autologin carried over, getty on tty1.
+Screenshots of each boot: WORK/*.png. Work dir: DO-NOT-COMMIT/work/vm-console. Needs kvm, qemu,
+OVMF, mke2fs."""
 import json, os, re, shutil, socket, subprocess, sys, time
 
 iso, old, new = (os.path.abspath(a) for a in sys.argv[1:4])
@@ -92,21 +95,28 @@ def state(vm, unit):
     return re.search(r"S=(\S+)\r", out).group(1)
 
 def wm_running(vm, timeout=60):
-    """tetron-wm on tty1 under the console, started by the autologin."""
+    """tetron-wm on tty3 under the console, started by the autologin."""
     for _ in range(timeout // 5):
         rc, _ = vm.run("pgrep -x tetron-wm >/dev/null")
         if rc == 0: return True
         time.sleep(5)
     return False
 
+def active_vt(vm):
+    _, out = vm.run("echo A=$(cat /sys/class/tty/tty0/active)")
+    return re.search(r"A=(\S+)\r", out).group(1)
+
 def console_checks(vm, where, autologin_dropin):
-    check(f"{where}: vtium@tty1 active and enabled", state(vm, "vtium@tty1") == "active/enabled")
-    check(f"{where}: kmsconvt@tty1 not active, not enabled", state(vm, "kmsconvt@tty1").startswith("inactive/disabled"))
-    check(f"{where}: getty@tty1 not active", state(vm, "getty@tty1").startswith("inactive"))
-    rc, out = vm.run(f"systemctl cat vtium@tty1 | grep -c '{autologin_dropin}'")
-    check(f"{where}: vtium@tty1 has the autologin drop-in {autologin_dropin}", rc == 0, out)
-    check(f"{where}: tetron-wm runs on tty1 after the autologin", wm_running(vm))
-    rc, out = vm.run("cat /proc/$(pgrep -x tetron-wm | head -1)/environ | tr '\\0' '\\n' | grep ^TERM=")
+    check(f"{where}: vtium@tty3 active and enabled", state(vm, "vtium@tty3") == "active/enabled")
+    check(f"{where}: vtium@tty1 not active", state(vm, "vtium@tty1").startswith("inactive"))
+    check(f"{where}: kmsconvt@tty3 not active, not enabled", state(vm, "kmsconvt@tty3").startswith("inactive/disabled"))
+    check(f"{where}: getty@tty1 active (rescue login)", state(vm, "getty@tty1") == "active/enabled")
+    check(f"{where}: tty3 shown at boot", active_vt(vm) == "tty3")
+    rc, out = vm.run(f"systemctl cat vtium@tty3 | grep -c '{autologin_dropin}'")
+    check(f"{where}: vtium@tty3 has the autologin drop-in {autologin_dropin}", rc == 0, out)
+    check(f"{where}: tetron-wm runs on tty3 after the autologin", wm_running(vm))
+    # The client on the console, not the apphost user service (no TERM), which can have the lowest PID.
+    rc, out = vm.run("for p in $(pgrep -x tetron-wm); do echo \"$p $(tr '\\0' ' ' < /proc/$p/cmdline) $(tr '\\0' '\\n' < /proc/$p/environ | grep ^TERM=)\"; done")
     check(f"{where}: tetron-wm TERM=xterm-vtium", "TERM=xterm-vtium" in out, out)
     rc, out = vm.run("pgrep -x kmscon >/dev/null"); check(f"{where}: no kmscon process", rc != 0)
 
@@ -129,48 +139,70 @@ try:
     vm.login("m7", "m7pass")
     time.sleep(15); vm.shot("2-installed")
     console_checks(vm, "installed", "autologin.conf")
-    rc, out = vm.run("ls /usr/lib/systemd/system/vtium@tty1.service.d/tetronos-autologin.conf /usr/lib/systemd/system/kmsconvt@tty1.service.d/tetronos-autologin.conf 2>&1")
+    rc, out = vm.run("ls /usr/lib/systemd/system/vtium@tty3.service.d/tetronos-autologin.conf /usr/lib/systemd/system/kmsconvt@tty3.service.d/tetronos-autologin.conf 2>&1")
     check("installed: no live autologin drop-ins", rc != 0, out)
-    rc, out = vm.run("test -f /etc/systemd/system/kmsconvt@tty1.service.d/autologin.conf")
+    rc, out = vm.run("test -f /etc/systemd/system/kmsconvt@tty3.service.d/autologin.conf")
     check("installed: kmscon fallback autologin drop-in present", rc == 0)
+    rc, out = vm.run("readlink /etc/systemd/system/autovt@tty3.service")
+    check("installed: autovt@tty3 alias points to vtium@.service", "vtium@.service" in out, out)
     rc, out = vm.run("readlink /etc/systemd/system/autovt@tty1.service")
-    check("installed: autovt@tty1 alias points to vtium@.service", "vtium@.service" in out, out)
+    check("installed: no autovt@tty1 link", rc != 0, out)
+    # F1 is the rescue getty even after a switch there (logind must not hand tty1 to vtium).
+    vm.run("sudo chvt 1"); time.sleep(5); vm.shot("2-installed-f1")
+    check("installed: F1 shows getty@tty1", state(vm, "getty@tty1") == "active/enabled" and active_vt(vm) == "tty1")
+    rc, out = vm.run("pgrep -af vtium | grep -c -- '--vt=tty1'")
+    check("installed: no vtium on tty1 after the switch", rc != 0, out)
+    # F4: logind starts vtium there when someone switches to it (a second user).
+    vm.run("sudo chvt 4")
+    ok = False
+    for _ in range(12):
+        if state(vm, "vtium@tty4").startswith("active"): ok = True; break
+        time.sleep(5)
+    check("installed: F4 starts vtium@tty4 on demand", ok)
+    if ok: time.sleep(5); vm.shot("2-installed-f4")
+    vm.run("sudo chvt 3")
     rc, out = vm.run("grep -E '^[[:space:]]*hwaccel[[:space:]]*=[[:space:]]*(on|true|yes)' /etc/vtium/vtium.conf")
     check("installed: vtium hwaccel not on (GPU opt-in only)", rc != 0, out)
 
-    # 3. fallback: vtium can not start, kmscon takes tty1
-    vm.run("sudo mount --bind /bin/false /usr/bin/vtium && sudo systemctl restart vtium@tty1.service; true", 60)
+    # 3. fallback: vtium can not start, kmscon takes tty3; tty1 stays getty
+    vm.run("sudo mount --bind /bin/false /usr/bin/vtium && sudo systemctl restart vtium@tty3.service; true", 60)
     ok = False
     for _ in range(18):
-        if state(vm, "kmsconvt@tty1").startswith("active"): ok = True; break
+        if state(vm, "kmsconvt@tty3").startswith("active"): ok = True; break
         time.sleep(5)
-    check("fallback: kmsconvt@tty1 starts when vtium fails", ok)
+    check("fallback: kmsconvt@tty3 starts when vtium fails", ok)
     if ok: time.sleep(10); vm.shot("3-fallback")
     check("fallback: tetron-wm runs again under kmscon", wm_running(vm, 90))
+    check("fallback: getty@tty1 still active", state(vm, "getty@tty1").startswith("active"))
     vm.run("sudo umount /usr/bin/vtium")
 
-    # 4. upgrade: back to 0.15.0-2 (as an installed v0.15.8 system has it), reboot, then 0.15.0-3
+    # 4. upgrade: back to 0.15.0-5 (vtium on tty1, as an installed v0.15.14 system has it, with the
+    # installer's autologin in vtium@tty1.service.d), reboot, then 0.15.0-6.
     vm.run("sudo mkdir -p /carry && sudo mount /dev/vdb /carry")
-    # 0.15.0-2 alone would leave vtium@tty1 enabled (a downgrade runs no postrm remove): undo it
-    # first, so the state is what a 0.15.0-2 install has.
-    vm.run("sudo systemctl disable vtium@tty1.service; sudo rm -f /etc/systemd/system/autovt@tty1.service; sudo dpkg -i /carry/old.deb 2>&1 | tail -2", 300)
-    check("upgrade: 0.15.0-2 puts kmsconvt@tty1 back", state(vm, "kmsconvt@tty1").endswith("enabled"))
+    # 0.15.0-5 alone would leave the tty3 layout enabled (a downgrade runs no postrm remove): undo it
+    # first, so the state is what a 0.15.0-5 install has.
+    W = "/etc/systemd/system"
+    vm.run(f"sudo systemctl disable vtium@tty3.service tetron-console-switch-to-tty3.service; sudo rm -f {W}/autovt@tty3.service {W}/autovt@tty4.service {W}/autovt@tty5.service; "
+           f"for u in vtium kmsconvt; do sudo mkdir -p {W}/$u@tty1.service.d && sudo mv {W}/$u@tty3.service.d/autologin.conf {W}/$u@tty1.service.d/ && sudo rmdir {W}/$u@tty3.service.d; done; "
+           "sudo dpkg -i /carry/old.deb 2>&1 | tail -2", 300)
+    check("upgrade: 0.15.0-5 enables vtium@tty1", state(vm, "vtium@tty1").endswith("enabled"))
     vm.run("sudo umount /carry"); vm.send("sudo systemctl reboot\n")
     vm.login("m7", "m7pass")
-    check("upgrade: on 0.15.0-2 kmscon runs tty1", state(vm, "kmsconvt@tty1") == "active/enabled")
-    check("upgrade: on 0.15.0-2 vtium@tty1 not active", state(vm, "vtium@tty1").startswith("inactive"))
+    check("upgrade: on 0.15.0-5 vtium runs tty1", state(vm, "vtium@tty1") == "active/enabled")
+    check("upgrade: on 0.15.0-5 vtium@tty3 not active", state(vm, "vtium@tty3").startswith("inactive"))
     vm.run("sudo mount /dev/vdb /carry")
     rc, out = vm.run("sudo dpkg -i /carry/new.deb 2>&1 | tail -3", 300)
-    check("upgrade: 0.15.0-3 installs over 0.15.0-2", rc == 0, out)
-    check("upgrade: running kmscon session untouched until reboot", state(vm, "kmsconvt@tty1").startswith("active/"))
-    check("upgrade: vtium@tty1 enabled for the next boot", state(vm, "vtium@tty1").endswith("/enabled"))
+    check("upgrade: 0.15.0-6 installs over 0.15.0-5", rc == 0, out)
+    check("upgrade: the notice names Ctrl+Alt+F3", "Ctrl+Alt+F3" in out, out)
+    check("upgrade: running vtium@tty1 session untouched until reboot", state(vm, "vtium@tty1").startswith("active/"))
+    check("upgrade: vtium@tty3 enabled for the next boot", state(vm, "vtium@tty3").endswith("/enabled"))
     vm.run("sudo umount /carry"); vm.send("sudo systemctl reboot\n")
     vm.login("m7", "m7pass")
     time.sleep(15); vm.shot("4-upgraded")
     console_checks(vm, "upgraded", "autologin.conf")
     rc, out = vm.run("dpkg --compare-versions $(dpkg-query -W -f '${Version}' tetronos-console) ge 0.15.0-4")
     if rc == 0:
-        rc, out = vm.run("sudo journalctl -b -u vtium@tty1 --no-pager | grep 'cell size' | tail -1")
+        rc, out = vm.run("sudo journalctl -b -u vtium@tty3 --no-pager | grep 'cell size' | tail -1")
         check("upgraded: vtium text the size of kmscon's (cell 7x14, DejaVu Sans Mono 14)", "cell size 7x14" in out, out)
         time.sleep(5); vm.shot("5-kmscon-size")
     vm.poweroff()

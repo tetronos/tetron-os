@@ -17,7 +17,11 @@ class NoGui(Requirement):
     headless mode (for example keepassxc-cli, mpv on the framebuffer), and
     its packages do not pull in a graphical session. Library-level
     dependencies such as X11 or Wayland client libraries are tracked in
-    config/gui-allowlist.txt. The build and the VM tests enforce this."""
+    config/gui-allowlist.txt. The build and the VM tests enforce this.
+    This is about what TetronOS ships. A desktop the user installs later with
+    apt (lightdm, gdm3, sddm) is the user's choice: TetronOS keeps working next
+    to it, with the tetron console on F3 and the rescue login on F1
+    (TetronosConsoleLayout)."""
 
 
 class RegularNotBlocked(Requirement):

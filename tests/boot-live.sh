@@ -3,7 +3,7 @@
 # save a VGA screenshot and power off.
 # Usage: [NOKEY=1] [INSTALL=1] tests/boot-live.sh ISO [bios|uefi] [timeout-seconds]
 # Output: out/boot-<fw>.log (serial), out/boot-<fw>.png (VGA). Exit 0 when
-# the serial log shows the tetron login prompt.
+# the serial log shows the tetronos login prompt (live hostname tetronos).
 set -e
 ISO="$1"; FW="${2:-bios}"; TIMEOUT="${3:-240}"
 [ -f "$ISO" ] || { echo "usage: $0 ISO [bios|uefi] [timeout]" >&2; exit 2; }
@@ -60,7 +60,7 @@ fi
 
 t=0; ok=1
 while [ $t -lt "$TIMEOUT" ]; do
-	if grep -aq '^tetron login:' "$LOG" 2>/dev/null; then ok=0; break; fi
+	if grep -aq '^tetronos login:' "$LOG" 2>/dev/null; then ok=0; break; fi
 	sleep 5; t=$((t + 5))
 done
 # Give kmscon and tetron-wm time to draw before the screenshot.
@@ -70,5 +70,5 @@ qmp '{"execute": "quit"}' >/dev/null 2>&1 || true
 wait $QEMU_PID 2>/dev/null || true
 
 if [ $ok = 0 ]; then echo "PASS $FW: serial login prompt after ${t}s; screenshot $PNG"
-else echo "FAIL $FW: no tetron login prompt on serial within ${TIMEOUT}s; see $LOG and $PNG"; fi
+else echo "FAIL $FW: no tetronos login prompt on serial within ${TIMEOUT}s; see $LOG and $PNG"; fi
 exit $ok

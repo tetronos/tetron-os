@@ -1,13 +1,17 @@
 #!/bin/sh
-# Give tty1 back to the kernel getty when the console package is removed. Enabling vtium@tty1
-# also made the alias autovt@tty1, which systemctl disable leaves behind: remove it here.
+# Undo the console layout (spec TetronosConsoleLayout): tty3 to tty5 go back to logind's plain
+# getty, tty1 keeps getty. Enabling vtium@tty3 also made the alias autovt@tty3, which systemctl
+# disable leaves behind; the F4 and F5 links are ours. Takes effect at the next boot.
 set -e
+W=/etc/systemd/system
 if [ "$1" = remove ] || [ "$1" = purge ]; then
-	systemctl disable vtium@tty1.service 2>/dev/null || true
-	case "$(readlink /etc/systemd/system/autovt@tty1.service 2>/dev/null)" in
-	*/vtium@.service) rm -f /etc/systemd/system/autovt@tty1.service ;;
-	esac
-	systemctl disable kmsconvt@tty1.service 2>/dev/null || true
+	systemctl disable vtium@tty3.service tetron-console-switch-to-tty3.service 2>/dev/null || true
+	systemctl disable kmsconvt@tty3.service 2>/dev/null || true
+	for t in tty3 tty4 tty5; do
+		case "$(readlink "$W/autovt@$t.service" 2>/dev/null)" in
+		*/vtium@.service|*/kmsconvt@.service) rm -f "$W/autovt@$t.service" ;;
+		esac
+	done
 	systemctl enable getty@tty1.service 2>/dev/null || true
 	if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
 fi

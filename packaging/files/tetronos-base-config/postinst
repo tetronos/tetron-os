@@ -8,6 +8,10 @@ if [ "$1" = configure ]; then
 	done
 	# Ends a temporary ssh login (tetronos-ssh-temp) that a reboot or a crash left behind.
 	systemctl enable tetronos-ssh-temp-cleanup.service >/dev/null 2>&1 || true
-	# No display manager: the desktop starts after the kmscon login, so the system boots to multi-user.target (USER 2026-11-21).
-	ln -sf /usr/lib/systemd/system/multi-user.target /etc/systemd/system/default.target
+	# graphical.target: without a display manager it boots like multi-user.target; a desktop the
+	# user installs then starts by itself (spec TetronosBaseConfig). Replaces the multi-user.target
+	# link of earlier revisions; a target the admin chose stays.
+	case "$(readlink /etc/systemd/system/default.target 2>/dev/null)" in
+	''|/usr/lib/systemd/system/multi-user.target) ln -sf /usr/lib/systemd/system/graphical.target /etc/systemd/system/default.target ;;
+	esac
 fi

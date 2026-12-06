@@ -48,25 +48,25 @@ sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.5/t
 [[package]]
 name = "tetron-wm"
 kind = "deb"
-version = "0.15.34"
+version = "0.15.39"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-wm --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.34/tetron-wm_0.15.34-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.34/tetron-wm_0.15.34-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.39/tetron-wm_0.15.39-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.39/tetron-wm_0.15.39-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-wm-desktop"
 kind = "deb"
-version = "0.15.34"
+version = "0.15.39"
 revision = "1"
 arch = "all"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.34/tetron-wm-desktop_0.15.34-1_all.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.34/tetron-wm-desktop_0.15.34-1_all.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.39/tetron-wm-desktop_0.15.39-1_all.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.39/tetron-wm-desktop_0.15.39-1_all.deb.sha256"
 
 [[package]]
 name = "tetron-wm-essentials"
@@ -163,14 +163,14 @@ sha256_url = "https://github.com/tetronos/tetron-browser/releases/download/v0.15
 [[package]]
 name = "tetron-ladybird"
 kind = "deb"
-version = "0.15.3"
+version = "0.15.8"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-ladybird --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.3/tetron-ladybird_0.15.3-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.3/tetron-ladybird_0.15.3-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.8/tetron-ladybird_0.15.8-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.8/tetron-ladybird_0.15.8-1_amd64.deb.sha256"
 
 [[package]]
 name = "kmscon"
@@ -259,7 +259,7 @@ postrm = "files/tetronos-branding/postrm"
 name = "tetronos-base-config"
 kind = "local"
 version = "0.15.0"
-revision = "7"
+revision = "8"
 arch = "all"
 section = "admin"
 description = "TetronOS config shared by every edition"
@@ -272,7 +272,8 @@ package deletes those folders from /etc/skel when they are empty.
 tetronos-ssh-temp gives temporary ssh access with a username and a password
 you enter, until the next reboot (the Settings row in tetron-wm runs it); a
 systemd unit ends a leftover one at boot. The default boot target is
-multi-user.target (no display manager; the desktop starts after the login).
+graphical.target: without a display manager it boots like multi-user.target,
+and a desktop the user installs starts by itself.
 """
 
 [[package.files]]
@@ -303,17 +304,16 @@ postrm = "files/tetronos-base-config/postrm"
 name = "tetronos-firstboot"
 kind = "local"
 version = "0.15.0"
-revision = "4"
+revision = "5"
 arch = "all"
 section = "admin"
-description = "TetronOS first boot: tetron operator, pending invite join, full screen helper"
+description = "TetronOS first boot: tetron operator, pending invite join"
 long_description = """
 A oneshot unit that runs once per system after the tetron daemon starts:
 it makes the primary user the tetron operator and, if the installer left
 an invite in /etc/tetron/pending-invite, joins that mesh and deletes the
-invite. On the Desktop (tetron-wm-desktop installed) it enables the
-tetron-wm full screen video helper on tty9 for that user. The unit is
-enabled by the image or the installer, not by the package.
+invite. The unit is enabled by the image or the installer, not by the
+package.
 """
 depends = ["tetron (>= 0.15.3)", "network-manager"]
 
@@ -330,14 +330,14 @@ mode = "0755"
 [[package]]
 name = "tetronos-install"
 kind = "deb"
-version = "0.15.2"
+version = "0.15.3"
 revision = "1"
 arch = "amd64"
 smoke = "tetronos-install-tui --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetronos-install/releases/download/v0.15.2/tetronos-install_0.15.2-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetronos-install/releases/download/v0.15.2/tetronos-install_0.15.2-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetronos-install/releases/download/v0.15.3/tetronos-install_0.15.3-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetronos-install/releases/download/v0.15.3/tetronos-install_0.15.3-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetronos-apt-source"
@@ -370,15 +370,18 @@ mode = "0644"
 name = "tetronos-console"
 kind = "local"
 version = "0.15.0"
-revision = "5"
+revision = "6"
 arch = "all"
 section = "admin"
-description = "TetronOS console: vtium on tty1 that starts tetron-wm at login"
+description = "TetronOS console: vtium on tty3 that starts tetron-wm at login"
 long_description = """
-Runs the vtium console on tty1 (replacing the kernel getty) and starts the
-tetron-wm desktop in the login shell on that console. When vtium fails,
-kmscon takes the VT. Part of every edition, live medium and installed
-system alike; the live ISO adds an autologin on top (tetronos-live-config).
+Runs the vtium console on tty3 (Ctrl+Alt+F3) and starts the tetron-wm
+desktop in the login shell on that console; F4 and F5 give more users a
+vtium login, and tty1 (Ctrl+Alt+F1) keeps the plain getty as a rescue login.
+At boot it shows tty3 unless a display manager is enabled, so a desktop
+installed next to it boots to its own login. When vtium fails, kmscon takes
+the VT. Part of every edition, live medium and installed system alike; the
+live ISO adds an autologin on top (tetronos-live-config).
 """
 depends = ["vtium (>= 0.1.0~alpha.12-1tetronos2)", "kmscon (>= 10)", "fonts-dejavu-core", "tetron-wm (>= 0.15)"]
 
@@ -412,6 +415,16 @@ src = "files/tetronos-console/tetronos-session.sh"
 dst = "etc/profile.d/tetronos-session.sh"
 mode = "0644"
 
+[[package.files]]
+src = "files/tetronos-console/tetron-console-switch-to-tty3.service"
+dst = "usr/lib/systemd/system/tetron-console-switch-to-tty3.service"
+mode = "0644"
+
+[[package.files]]
+src = "files/tetronos-console/tetronos-console.issue"
+dst = "etc/issue.d/tetronos-console.issue"
+mode = "0644"
+
 [package.scripts]
 postinst = "files/tetronos-console/postinst"
 postrm = "files/tetronos-console/postrm"
@@ -420,7 +433,7 @@ postrm = "files/tetronos-console/postrm"
 name = "tetronos-core"
 kind = "meta"
 version = "0.15.0"
-revision = "17"
+revision = "18"
 arch = "all"
 section = "metapackages"
 description = "TetronOS base package set of every edition"
@@ -434,12 +447,12 @@ first boot, so user services such as PipeWire start. The SSH server comes with
 tetronos-server, hardware and sound with tetronos-desktop.
 """
 depends = ["tetron (>= 0.15.3)", "tetron-tui (>= 0.15)", "tetron-wm (>= 0.15)",
-           "tetronos-branding (>= 0.15.0-1)", "tetronos-branding (<< 0.16)", "tetronos-firstboot (>= 0.15.0-2)", "tetronos-firstboot (<< 0.16)",
-           "tetronos-base-config (>= 0.15.0-7)", "tetronos-base-config (<< 0.16)", "tetronos-apt-source (>= 0.15.0-2)", "tetronos-apt-source (<< 0.16)",
+           "tetronos-branding (>= 0.15.0-1)", "tetronos-branding (<< 0.16)", "tetronos-firstboot (>= 0.15.0-5)", "tetronos-firstboot (<< 0.16)",
+           "tetronos-base-config (>= 0.15.0-8)", "tetronos-base-config (<< 0.16)", "tetronos-apt-source (>= 0.15.0-2)", "tetronos-apt-source (<< 0.16)",
            "tetronos-nerd-font-symbols (>= 0.15.0-1)", "tetronos-nerd-font-symbols (<< 0.16)", "network-manager", "curl", "iputils-ping",
            "kmscon (>= 10)", "libpam-systemd", "dbus-user-session",
-           "tetronos-install (>= 0.15.0-10)", "tetronos-install (<< 0.16)",
-           "tetronos-console (>= 0.15.0-3)", "tetronos-console (<< 0.16)", "fonts-dejavu-core"]
+           "tetronos-install (>= 0.15.3)", "tetronos-install (<< 0.16)",
+           "tetronos-console (>= 0.15.0-6)", "tetronos-console (<< 0.16)", "fonts-dejavu-core"]
 
 [[package]]
 name = "tetronos-firmware-wifi"
@@ -628,7 +641,7 @@ depends = ["tetronos-core (>= 0.15.0-6)", "tetronos-core (<< 0.16)", "tetron-wm-
 name = "tetronos-live-config"
 kind = "local"
 version = "0.15.0"
-revision = "8"
+revision = "9"
 arch = "all"
 section = "admin"
 description = "TetronOS live medium: vtium console with autologin to tetron-wm"
@@ -639,17 +652,17 @@ from tetronos-console, which an installed system keeps). Installed only on
 the TetronOS live ISO; the live user and its sudo rights come from
 live-config.
 """
-depends = ["tetronos-core (>= 0.15.0-10)", "tetronos-core (<< 0.16)", "tetronos-console (>= 0.15.0-3)", "tetronos-console (<< 0.16)", "live-boot", "live-config", "live-config-systemd",
+depends = ["tetronos-core (>= 0.15.0-10)", "tetronos-core (<< 0.16)", "tetronos-console (>= 0.15.0-6)", "tetronos-console (<< 0.16)", "live-boot", "live-config", "live-config-systemd",
            "user-setup", "sudo", "python3"]
 
 [[package.files]]
 src = "files/tetronos-live-config/vtium-autologin.conf"
-dst = "usr/lib/systemd/system/vtium@tty1.service.d/tetronos-autologin.conf"
+dst = "usr/lib/systemd/system/vtium@tty3.service.d/tetronos-autologin.conf"
 mode = "0644"
 
 [[package.files]]
 src = "files/tetronos-live-config/kmsconvt-autologin.conf"
-dst = "usr/lib/systemd/system/kmsconvt@tty1.service.d/tetronos-autologin.conf"
+dst = "usr/lib/systemd/system/kmsconvt@tty3.service.d/tetronos-autologin.conf"
 mode = "0644"
 
 [[package.files]]
