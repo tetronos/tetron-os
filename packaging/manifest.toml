@@ -641,7 +641,7 @@ depends = ["tetronos-core (>= 0.15.0-6)", "tetronos-core (<< 0.16)", "tetron-wm-
 name = "tetronos-live-config"
 kind = "local"
 version = "0.15.0"
-revision = "9"
+revision = "10"
 arch = "all"
 section = "admin"
 description = "TetronOS live medium: vtium console with autologin to tetron-wm"
@@ -669,6 +669,11 @@ mode = "0644"
 src = "files/tetronos-live-config/tetronos-live-leave.service"
 dst = "usr/lib/systemd/system/tetronos-live-leave.service"
 mode = "0644"
+
+[[package.files]]
+src = "files/tetronos-live-config/0031-tetronos-password"
+dst = "usr/lib/live/config/0031-tetronos-password"
+mode = "0755"
 
 [[package.files]]
 src = "files/tetronos-live-config/live-ssh-password"

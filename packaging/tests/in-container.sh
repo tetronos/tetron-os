@@ -80,7 +80,9 @@ while IFS='|' read -r name version smoke; do
 	}
 	[ "$name" = tetronos-live-config ] && {
 		check "live-ssh-password writes no while an account has the live password" sh -c 'useradd -p "$(perl -e "print crypt(q(live), q(8A))")" livetest && /usr/libexec/tetronos/live-ssh-password >/dev/null && grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config.d/40-tetronos-live-password.conf'
+		check "live-ssh-password writes no while an account has the tetronos password" sh -c 'userdel livetest && useradd -p "$(perl -e "print crypt(q(tetronos), q(8A))")" livetest && /usr/libexec/tetronos/live-ssh-password >/dev/null && grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config.d/40-tetronos-live-password.conf'
 		check "live-ssh-password writes yes once no account has it" sh -c 'userdel livetest && /usr/libexec/tetronos/live-ssh-password >/dev/null && grep -q "^PasswordAuthentication yes" /etc/ssh/sshd_config.d/40-tetronos-live-password.conf'
+		check "0031-tetronos-password is a live-config component" test -x /usr/lib/live/config/0031-tetronos-password
 		rm -f /etc/ssh/sshd_config.d/40-tetronos-live-password.conf
 	}
 	[ "$name" = tetronos-desktop-config ] && {

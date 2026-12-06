@@ -125,7 +125,7 @@ try:
     vm = VM("live", live=True, uefi=False)
     time.sleep(8)
     vm.qmp({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-    vm.login("tetronos", "live")
+    vm.login("tetronos", "tetronos")
     time.sleep(15); vm.shot("1-live")
     console_checks(vm, "live", "tetronos-autologin.conf")
     vm.run("sudo mkdir -p /carry && sudo mount /dev/vdb /carry")

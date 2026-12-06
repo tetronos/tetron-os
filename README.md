@@ -8,15 +8,15 @@ Editions are levels of one tree: `server` (ssh, no firmware) and `desktop` (hard
 
 ## Default logins
 
-The user, password and host name each TetronOS flavor starts with. Change a default password on any machine others can reach.
+Every TetronOS flavor starts with the same login: user `tetronos`, password `tetronos`. Change it on any machine others can reach.
 
 | Flavor | User | Password | Host name | Note |
 |---|---|---|---|---|
-| TetronOS live ISO (Debian: Server and Desktop) | `tetronos` | `live` | `tetronos` | ssh takes passwords only after the live password is changed |
+| TetronOS live ISO (Debian: Server and Desktop) | `tetronos` | `tetronos` | `tetronos` | ssh takes passwords only after the default password is changed |
 | TetronOS installed (Debian) | the user you make in the installer | the one you set | `tetronos-XXXX` (four random hex digits), or the one you set | no default user or password |
-| TetronOS NixOS live ISO | `tetronos` | `tetronos` | `tetron-nixos` | ssh with the password is on |
+| TetronOS NixOS live ISO | `tetronos` | `tetronos` | `tetronos` | ssh takes passwords only after the default password is changed |
 | TetronOS NixOS installed | `user.name` in install.json | `user.hashedPassword` in install.json | `hostname` in install.json | no default user or password |
-| TetronOS for Raspberry Pi | `tetronos`, unless `tetron-setup.txt` or the setup screen set another | `tetronos`, a new one is required at the first login | `tetron-XXXX`, from the serial number | ssh is on |
+| TetronOS for Raspberry Pi | `tetronos`, unless `tetron-setup.txt` or the setup screen set another | `tetronos`, a new one is required at the first login | `tetronos-XXXX`, from the serial number | ssh is on (the only way in without a screen) |
 
 ## Create an ISO: walkthrough
 
