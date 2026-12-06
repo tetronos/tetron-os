@@ -18,7 +18,9 @@ printf '%s\n' 'firmware-ivtv firmware-ivtv/license/accepted boolean true' 'firmw
 apt-get update -qq >/dev/null
 apt-get install -y -qq --no-install-recommends systemd >/dev/null 2>&1
 
-while IFS='|' read -r name version smoke; do
+# The list is read on fd 3: a check that reads stdin (a postinst, vtium check-config) would
+# otherwise eat the rest of the list and end the loop early.
+while IFS='|' read -r name version smoke <&3; do
 	deb=$(ls /debs/${name}_${version}_*.deb 2>/dev/null | head -1)
 	echo "== $name $version"
 	[ -n "$deb" ] || { bad "deb not found"; continue; }
@@ -80,7 +82,9 @@ while IFS='|' read -r name version smoke; do
 	}
 	[ "$name" = tetronos-live-config ] && {
 		check "live-ssh-password writes no while an account has the live password" sh -c 'useradd -p "$(perl -e "print crypt(q(live), q(8A))")" livetest && /usr/libexec/tetronos/live-ssh-password >/dev/null && grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config.d/40-tetronos-live-password.conf'
+		check "live-ssh-password writes no while an account has the tetronos password" sh -c 'userdel livetest && useradd -p "$(perl -e "print crypt(q(tetronos), q(8A))")" livetest && /usr/libexec/tetronos/live-ssh-password >/dev/null && grep -q "^PasswordAuthentication no" /etc/ssh/sshd_config.d/40-tetronos-live-password.conf'
 		check "live-ssh-password writes yes once no account has it" sh -c 'userdel livetest && /usr/libexec/tetronos/live-ssh-password >/dev/null && grep -q "^PasswordAuthentication yes" /etc/ssh/sshd_config.d/40-tetronos-live-password.conf'
+		check "0031-tetronos-password is a live-config component" test -x /usr/lib/live/config/0031-tetronos-password
 		rm -f /etc/ssh/sshd_config.d/40-tetronos-live-password.conf
 	}
 	[ "$name" = tetronos-desktop-config ] && {
@@ -122,6 +126,8 @@ while IFS='|' read -r name version smoke; do
 		# An upgrade from the tty1 console: enabled vtium@tty1 with an autologin drop-in moves to tty3.
 		check "upgrade from tty1 moves the console and its autologin" sh -c 'W=/etc/systemd/system; systemctl disable -q vtium@tty3.service; systemctl disable -q getty@tty1.service; rm -f $W/autovt@tty3.service; systemctl enable -q vtium@tty1.service; mkdir -p $W/vtium@tty1.service.d && echo "# test" > $W/vtium@tty1.service.d/autologin.conf; out=$(/var/lib/dpkg/info/tetronos-console.postinst configure 2>&1); echo "$out" | grep -q "Ctrl+Alt+F3" && systemctl -q is-enabled vtium@tty3.service && systemctl -q is-enabled getty@tty1.service && ! systemctl -q is-enabled vtium@tty1.service && ! test -e $W/autovt@tty1.service && test -f $W/vtium@tty3.service.d/autologin.conf && ! test -e $W/vtium@tty1.service.d; r=$?; rm -rf $W/vtium@tty3.service.d; exit $r'
 		check "a fresh configure prints no move notice" sh -c '! /var/lib/dpkg/info/tetronos-console.postinst configure 2>&1 | grep -q "Ctrl+Alt+F3"'
+		# A first boot applies the presets (empty /etc/machine-id); the layout must hold.
+		check "first boot presets keep the layout (no kmscon on tty1, no autovt@ template)" sh -c 'W=/etc/systemd/system; systemctl preset-all >/dev/null 2>&1; systemctl -q is-enabled vtium@tty3.service && systemctl -q is-enabled getty@tty1.service && systemctl -q is-enabled tetron-console-switch-to-tty3.service && ! test -e $W/getty.target.wants/kmsconvt@tty1.service && ! test -e $W/autovt@.service'
 		check "vtium.conf is valid" vtium check-config /etc/vtium/vtium.conf
 		check "vtium.conf is a conffile" sh -c "dpkg-query -W -f '\${Conffiles}' tetronos-console | grep -q /etc/vtium/vtium.conf"
 		check "profile.d hook parses" sh -n /etc/profile.d/tetronos-session.sh
@@ -131,7 +137,7 @@ while IFS='|' read -r name version smoke; do
 		check "batch.conf keeps vtium's own fonts" grep -q '^/usr/share/vtium/fonts/' /etc/vtium/batch.conf
 		check "postinst again adds no duplicate" sh -c '/var/lib/dpkg/info/tetronos-console.postinst configure && [ $(grep -cx /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf /etc/vtium/batch.conf) = 1 ]'
 	}
-done < /debs/tests.list
+done 3< /debs/tests.list
 
 # Remove and purge in reverse dependency order (tui depends on tetron).
 for name in $(for n in $installed; do echo $n; done | tac); do

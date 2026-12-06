@@ -1,0 +1,10 @@
+# The console layout (spec TetronosConsoleLayout) on a first boot. systemd applies the presets
+# when /etc/machine-id is empty (an installed system, a Raspberry Pi card), and Debian's
+# 90-systemd.preset enables every unit it does not name: kmscon's kmsconvt@.service would be
+# enabled on tty1 (DefaultInstance=tty1) and linked as autovt@.service, taking tty1 from the
+# rescue getty and every on-demand VT from getty. vtium@.service has no valid DefaultInstance,
+# so its instance is named here. A lower number wins over 90-systemd.preset.
+disable kmsconvt@.service
+enable vtium@.service tty3
+enable getty@.service tty1
+enable tetron-console-switch-to-tty3.service

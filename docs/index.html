@@ -150,8 +150,22 @@ sha256sum -c tetronos-server-*-amd64.iso.sha256
 sudo dd if=tetronos-server-VERSION-amd64.iso \
   of=/dev/sdX bs=4M status=progress conv=fsync</pre></div>
   </div>
-  <p class="sub">Everything on the USB stick is erased. Ventoy works too. amd64 only. The live user is <code>tetronos</code>, password <code>live</code>; tetron-wm starts on the console on Ctrl+Alt+F3, and Ctrl+Alt+F1 is a plain rescue login. The NixOS flavor: <a href="https://github.com/tetronos/tetron-nixos/releases">tetron-nixos releases</a>.</p>
+  <p class="sub">Everything on the USB stick is erased. Ventoy works too. amd64 only. The live user is <code>tetronos</code>, password <code>tetronos</code>; tetron-wm starts on the console on Ctrl+Alt+F3, and Ctrl+Alt+F1 is a plain rescue login. The NixOS flavor: <a href="https://github.com/tetronos/tetron-nixos/releases">tetron-nixos releases</a>.</p>
   <figure class="shot"><img src="images/tetronos-desktop.png" alt="The TetronOS desktop: the tetron-wm menu open, and the Tetron window listing the peers of a mesh network with how each one connects" width="1787" height="1122" loading="lazy"><figcaption>the TetronOS desktop: the menu and the Tetron window</figcaption></figure>
+</div></section>
+
+<section id="logins"><div class="wrap">
+  <p class="eyebrow">Default logins</p>
+  <h2>Default logins, every flavor.</h2>
+  <p class="lede">Every TetronOS flavor starts with the same login: user <code>tetronos</code>, password <code>tetronos</code>. Change it on any machine others can reach.</p>
+  <div class="tablewrap"><table class="cmp">
+    <tr><th>Flavor</th><th>User</th><th>Password</th><th>Host name</th><th>Note</th></tr>
+    <tr><td>TetronOS live ISO (Debian: Server and Desktop)</td><td><code>tetronos</code></td><td><code>tetronos</code></td><td><code>tetronos</code></td><td>ssh takes passwords only after the default password is changed</td></tr>
+    <tr><td>TetronOS installed (Debian)</td><td>the user you make in the installer</td><td>the one you set</td><td><code>tetronos-XXXX</code> (four random hex digits), or the one you set</td><td>no default user or password</td></tr>
+    <tr><td>TetronOS NixOS live ISO</td><td><code>tetronos</code></td><td><code>tetronos</code></td><td><code>tetronos</code></td><td>ssh takes passwords only after the default password is changed</td></tr>
+    <tr><td>TetronOS NixOS installed</td><td><code>user.name</code> in install.json</td><td><code>user.hashedPassword</code> in install.json</td><td><code>hostname</code> in install.json</td><td>no default user or password</td></tr>
+    <tr><td>TetronOS for Raspberry Pi</td><td><code>tetronos</code>, unless <code>tetron-setup.txt</code> or the setup screen set another</td><td><code>tetronos</code>, a new one is required at the first login</td><td><code>tetronos-XXXX</code>, from the serial number</td><td>ssh is on (the only way in without a screen)</td></tr>
+  </table></div>
 </div></section>
 
 <section id="inside"><div class="wrap">

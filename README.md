@@ -6,6 +6,18 @@ A GUI-less Debian trixie live ISO and installer. kmscon console, tetron-wm deskt
 
 Editions are levels of one tree: `server` (ssh, no firmware) and `desktop` (hardware, sound, all firmware; the server has wifi firmware too, `FIRMWARE=all` adds the rest); `minimal` and `full` come later. `FIRMWARE=none|all` is a separate axis; `-fw` in the ISO name marks all firmware.
 
+## Default logins
+
+Every TetronOS flavor starts with the same login: user `tetronos`, password `tetronos`. Change it on any machine others can reach.
+
+| Flavor | User | Password | Host name | Note |
+|---|---|---|---|---|
+| TetronOS live ISO (Debian: Server and Desktop) | `tetronos` | `tetronos` | `tetronos` | ssh takes passwords only after the default password is changed |
+| TetronOS installed (Debian) | the user you make in the installer | the one you set | `tetronos-XXXX` (four random hex digits), or the one you set | no default user or password |
+| TetronOS NixOS live ISO | `tetronos` | `tetronos` | `tetronos` | ssh takes passwords only after the default password is changed |
+| TetronOS NixOS installed | `user.name` in install.json | `user.hashedPassword` in install.json | `hostname` in install.json | no default user or password |
+| TetronOS for Raspberry Pi | `tetronos`, unless `tetron-setup.txt` or the setup screen set another | `tetronos`, a new one is required at the first login | `tetronos-XXXX`, from the serial number | ssh is on (the only way in without a screen) |
+
 ## Create an ISO: walkthrough
 
 This walkthrough takes a fresh Debian or Ubuntu machine to a bootable TetronOS ISO. Run every command as your normal user from the `tetron-os` checkout; `sudo` is used only where shown. Three ISOs can be built:

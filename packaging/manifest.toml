@@ -370,7 +370,7 @@ mode = "0644"
 name = "tetronos-console"
 kind = "local"
 version = "0.15.0"
-revision = "6"
+revision = "7"
 arch = "all"
 section = "admin"
 description = "TetronOS console: vtium on tty3 that starts tetron-wm at login"
@@ -393,6 +393,11 @@ mode = "0644"
 [[package.files]]
 src = "files/tetronos-console/vtium-getty-fallback.conf"
 dst = "usr/lib/systemd/system/vtium-getty@.service.d/10-tetronos-console.conf"
+mode = "0644"
+
+[[package.files]]
+src = "files/tetronos-console/20-tetronos-console.preset"
+dst = "usr/lib/systemd/system-preset/20-tetronos-console.preset"
 mode = "0644"
 
 [[package.files]]
@@ -641,7 +646,7 @@ depends = ["tetronos-core (>= 0.15.0-6)", "tetronos-core (<< 0.16)", "tetron-wm-
 name = "tetronos-live-config"
 kind = "local"
 version = "0.15.0"
-revision = "9"
+revision = "10"
 arch = "all"
 section = "admin"
 description = "TetronOS live medium: vtium console with autologin to tetron-wm"
@@ -669,6 +674,11 @@ mode = "0644"
 src = "files/tetronos-live-config/tetronos-live-leave.service"
 dst = "usr/lib/systemd/system/tetronos-live-leave.service"
 mode = "0644"
+
+[[package.files]]
+src = "files/tetronos-live-config/0031-tetronos-password"
+dst = "usr/lib/live/config/0031-tetronos-password"
+mode = "0755"
 
 [[package.files]]
 src = "files/tetronos-live-config/live-ssh-password"

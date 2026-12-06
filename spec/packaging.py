@@ -104,11 +104,13 @@ class TetronosBaseConfig(Requirement):
 
 class TetronosLiveSshPassword(Requirement):
     """On the live ISO, SSH password login is allowed only once no account
-    has the public live password. live-config sets the live user's
-    password to "live" (a DES crypt hash) and switches
-    PasswordAuthentication off in /etc/ssh/sshd_config. tetronos-live-config
-    ships /usr/libexec/tetronos/live-ssh-password, which checks every
-    /etc/shadow hash against crypt("live") and writes
+    has a public default password. live-config sets the live user's
+    password to "live" (a DES crypt hash), tetronos-live-config's
+    0031-tetronos-password then sets it to "tetronos" (TetronosLiveConfig),
+    and live-config switches PasswordAuthentication off in
+    /etc/ssh/sshd_config. tetronos-live-config ships
+    /usr/libexec/tetronos/live-ssh-password, which checks every
+    /etc/shadow hash against crypt("tetronos") and crypt("live") and writes
     /etc/ssh/sshd_config.d/40-tetronos-live-password.conf with
     PasswordAuthentication and KbdInteractiveAuthentication both "no"
     while any account still matches, and both "yes" once none does (the
@@ -399,7 +401,13 @@ class TetronosConsoleLayout(Requirement):
     never stops a unit: a running session is untouched and the move takes effect at the
     next boot. Removing the package disables vtium@tty3 and the switch unit, removes the
     autovt links for tty3, tty4 and tty5 that point to vtium@.service (logind then
-    starts its plain getty there again, as on Debian), and enables getty@tty1."""
+    starts its plain getty there again, as on Debian), and enables getty@tty1.
+    The layout also holds on a first boot, when systemd applies the presets because
+    /etc/machine-id is empty (an installed system, a Raspberry Pi card): Debian's
+    90-systemd.preset enables every unit it does not name, which would enable kmscon's
+    kmsconvt@.service on tty1 (its DefaultInstance) and link it as autovt@.service, so
+    /usr/lib/systemd/system-preset/20-tetronos-console.preset disables kmsconvt@.service
+    and enables vtium@.service for tty3, getty@.service for tty1 and the switch unit."""
 
 
 class TetronosLiveConfig(Requirement):
@@ -415,7 +423,11 @@ class TetronosLiveConfig(Requirement):
     alone; kmscon for the fallback; tty3 since 0.15.0-9, TetronosConsoleLayout), tetronos-live-leave and
     the live ssh password units. The live user tetronos and its passwordless
     sudo come from live-config (username=tetronos on the kernel command
-    line). The user is not named tetron: that name is the tetron daemon's
+    line). Its password is tetronos, the default login every TetronOS flavor
+    starts with (user tetronos, password tetronos on the live ISOs and the
+    Raspberry Pi image): live-config gives it the built-in "live", and the
+    package's live-config component /usr/lib/live/config/0031-tetronos-password
+    (after 0030-user-setup) sets it with chpasswd once per boot. The user is not named tetron: that name is the tetron daemon's
     system group, and adduser can not create a user whose own group already
     exists. The live hostname is tetronos too (hostname=tetronos on the
     kernel command line), so the prompt reads tetronos@tetronos: the system

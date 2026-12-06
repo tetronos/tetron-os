@@ -125,7 +125,7 @@ try:
     vm = VM("live", live=True, uefi=False)
     time.sleep(8)
     vm.qmp({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}})
-    vm.login("tetronos", "live")
+    vm.login("tetronos", "tetronos")
     time.sleep(15); vm.shot("1-live")
     console_checks(vm, "live", "tetronos-autologin.conf")
     vm.run("sudo mkdir -p /carry && sudo mount /dev/vdb /carry")
@@ -147,20 +147,21 @@ try:
     check("installed: autovt@tty3 alias points to vtium@.service", "vtium@.service" in out, out)
     rc, out = vm.run("readlink /etc/systemd/system/autovt@tty1.service")
     check("installed: no autovt@tty1 link", rc != 0, out)
-    # F1 is the rescue getty even after a switch there (logind must not hand tty1 to vtium).
-    vm.run("sudo chvt 1"); time.sleep(5); vm.shot("2-installed-f1")
+    # F1 is the rescue getty even after a switch there (logind must not hand tty1 to vtium). VT
+    # switches go through logind: chvt comes with kbd, which the Server ISO does not install.
+    vm.run("sudo busctl call org.freedesktop.login1 /org/freedesktop/login1/seat/seat0 org.freedesktop.login1.Seat SwitchTo u 1"); time.sleep(5); vm.shot("2-installed-f1")
     check("installed: F1 shows getty@tty1", state(vm, "getty@tty1") == "active/enabled" and active_vt(vm) == "tty1")
     rc, out = vm.run("pgrep -af vtium | grep -c -- '--vt=tty1'")
     check("installed: no vtium on tty1 after the switch", rc != 0, out)
     # F4: logind starts vtium there when someone switches to it (a second user).
-    vm.run("sudo chvt 4")
+    vm.run("sudo busctl call org.freedesktop.login1 /org/freedesktop/login1/seat/seat0 org.freedesktop.login1.Seat SwitchTo u 4")
     ok = False
     for _ in range(12):
         if state(vm, "vtium@tty4").startswith("active"): ok = True; break
         time.sleep(5)
     check("installed: F4 starts vtium@tty4 on demand", ok)
     if ok: time.sleep(5); vm.shot("2-installed-f4")
-    vm.run("sudo chvt 3")
+    vm.run("sudo busctl call org.freedesktop.login1 /org/freedesktop/login1/seat/seat0 org.freedesktop.login1.Seat SwitchTo u 3")
     rc, out = vm.run("grep -E '^[[:space:]]*hwaccel[[:space:]]*=[[:space:]]*(on|true|yes)' /etc/vtium/vtium.conf")
     check("installed: vtium hwaccel not on (GPU opt-in only)", rc != 0, out)
 
