@@ -401,7 +401,13 @@ class TetronosConsoleLayout(Requirement):
     never stops a unit: a running session is untouched and the move takes effect at the
     next boot. Removing the package disables vtium@tty3 and the switch unit, removes the
     autovt links for tty3, tty4 and tty5 that point to vtium@.service (logind then
-    starts its plain getty there again, as on Debian), and enables getty@tty1."""
+    starts its plain getty there again, as on Debian), and enables getty@tty1.
+    The layout also holds on a first boot, when systemd applies the presets because
+    /etc/machine-id is empty (an installed system, a Raspberry Pi card): Debian's
+    90-systemd.preset enables every unit it does not name, which would enable kmscon's
+    kmsconvt@.service on tty1 (its DefaultInstance) and link it as autovt@.service, so
+    /usr/lib/systemd/system-preset/20-tetronos-console.preset disables kmsconvt@.service
+    and enables vtium@.service for tty3, getty@.service for tty1 and the switch unit."""
 
 
 class TetronosLiveConfig(Requirement):
