@@ -417,7 +417,11 @@ class TetronosLiveConfig(Requirement):
     sudo come from live-config (username=tetronos on the kernel command
     line). The user is not named tetron: that name is the tetron daemon's
     system group, and adduser can not create a user whose own group already
-    exists. The serial console shows a login prompt (no autologin)."""
+    exists. The live hostname is tetronos too (hostname=tetronos on the
+    kernel command line), so the prompt reads tetronos@tetronos: the system
+    is named for itself, as live media usually are, and not tetron, which is
+    the mesh program's name and would name a peer after it in the tetron peer
+    list. The serial console shows a login prompt (no autologin)."""
 
 
 class TetronosServerMeta(Requirement):
