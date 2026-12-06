@@ -48,25 +48,25 @@ sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.5/t
 [[package]]
 name = "tetron-wm"
 kind = "deb"
-version = "0.15.38"
+version = "0.15.39"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-wm --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.38/tetron-wm_0.15.38-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.38/tetron-wm_0.15.38-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.39/tetron-wm_0.15.39-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.39/tetron-wm_0.15.39-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-wm-desktop"
 kind = "deb"
-version = "0.15.38"
+version = "0.15.39"
 revision = "1"
 arch = "all"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.38/tetron-wm-desktop_0.15.38-1_all.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.38/tetron-wm-desktop_0.15.38-1_all.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.39/tetron-wm-desktop_0.15.39-1_all.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.39/tetron-wm-desktop_0.15.39-1_all.deb.sha256"
 
 [[package]]
 name = "tetron-wm-essentials"
@@ -163,14 +163,14 @@ sha256_url = "https://github.com/tetronos/tetron-browser/releases/download/v0.15
 [[package]]
 name = "tetron-ladybird"
 kind = "deb"
-version = "0.15.3"
+version = "0.15.7"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-ladybird --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.3/tetron-ladybird_0.15.3-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.3/tetron-ladybird_0.15.3-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.7/tetron-ladybird_0.15.7-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.7/tetron-ladybird_0.15.7-1_amd64.deb.sha256"
 
 [[package]]
 name = "kmscon"
