@@ -442,7 +442,9 @@ class TetronosServerMeta(Requirement):
     less, nano and mc. sudo is here because tetronos-install purges
     tetronos-live-config, which also asks for it: without a Depends from an
     installed package apt lists sudo for autoremove, and root is locked. less, nano and mc are
-    there because people expect them on a server (USER 2026-12-08). apt keeps its normal behaviour: the ISO build has Recommends
+    there because people expect them on a server (USER 2026-12-08).
+    systemd-timesyncd keeps the clock set: no other time sync client is
+    in the image. apt keeps its normal behaviour: the ISO build has Recommends
     off, an apt install on a running system installs them as Debian does.
     The Server ISO keeps sshd enabled. python3 is there because users
     expect Ansible to manage a server, and Ansible needs python3 on the

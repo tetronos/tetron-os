@@ -563,11 +563,12 @@ Installs tetronos-core, an SSH server, python3 with python3-apt so
 Ansible can manage the machine, and the wifi firmware and wifi stack
 (tetronos-firmware-wifi), so a laptop with only wifi can get online,
 and drive mounting without sudo (tetronos-storage: udisks2, udisksctl).
-Also sudo, less, the editor nano and the file manager mc.
+Also sudo, less, the editor nano, the file manager mc and time sync
+(systemd-timesyncd).
 """
 depends = ["tetronos-core (>= 0.15.0-6)", "tetronos-core (<< 0.16)", "tetronos-firmware-wifi (>= 0.15.0-1)", "tetronos-firmware-wifi (<< 0.16)",
            "tetronos-storage (>= 0.15.0-1)", "tetronos-storage (<< 0.16)",
-           "openssh-server", "python3", "python3-apt", "sudo", "less", "nano", "mc"]
+           "openssh-server", "python3", "python3-apt", "sudo", "less", "nano", "mc", "systemd-timesyncd"]
 
 [[package]]
 name = "tetronos-desktop-config"
