@@ -438,7 +438,10 @@ class TetronosLiveConfig(Requirement):
 
 class TetronosServerMeta(Requirement):
     """tetronos-server is the Server edition package set: it Depends on
-    tetronos-core (same version), openssh-server, python3 and python3-apt.
+    tetronos-core (same version), openssh-server, python3, python3-apt, less,
+    nano and mc (USER 2026-12-08: people expect a pager, an editor and mc on
+    a server). apt keeps its normal behaviour: the ISO build has Recommends
+    off, an apt install on a running system installs them as Debian does.
     The Server ISO keeps sshd enabled. python3 is there because users
     expect Ansible to manage a server, and Ansible needs python3 on the
     managed node; python3-apt is what Ansible's apt module uses. It also
