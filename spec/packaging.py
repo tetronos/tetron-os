@@ -438,9 +438,11 @@ class TetronosLiveConfig(Requirement):
 
 class TetronosServerMeta(Requirement):
     """tetronos-server is the Server edition package set: it Depends on
-    tetronos-core (same version), openssh-server, python3, python3-apt, less,
-    nano and mc (USER 2026-12-08: people expect a pager, an editor and mc on
-    a server). apt keeps its normal behaviour: the ISO build has Recommends
+    tetronos-core (same version), openssh-server, python3, python3-apt, sudo,
+    less, nano and mc. sudo is here because tetronos-install purges
+    tetronos-live-config, which also asks for it: without a Depends from an
+    installed package apt lists sudo for autoremove, and root is locked. less, nano and mc are
+    there because people expect them on a server (USER 2026-12-08). apt keeps its normal behaviour: the ISO build has Recommends
     off, an apt install on a running system installs them as Debian does.
     The Server ISO keeps sshd enabled. python3 is there because users
     expect Ansible to manage a server, and Ansible needs python3 on the
