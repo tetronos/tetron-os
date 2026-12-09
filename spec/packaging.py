@@ -450,8 +450,9 @@ class TetronosServerMeta(Requirement):
     It Depends systemd-zram-generator (swap in compressed RAM: the installer
     makes no swap) and earlyoom (ends the largest process before the machine
     freezes), and tetronos-base-config >= 0.15.0-9, which has the zram
-    settings (USER 2026-12-08). It Depends ufw, left off as Debian ships it:
-    tetron has no firewall of its own, and an enabled one would silently
+    settings (USER 2026-12-08). It Depends nftables (Debian has it by default)
+    and ufw, both left off as Debian ships them: nftables.service stays
+    disabled, as its stock config would flush the rules of ufw. tetron has no firewall of its own, and an enabled one would silently
     block services people start (USER 2026-12-08). apt keeps its normal behaviour: the ISO build has Recommends
     off, an apt install on a running system installs them as Debian does.
     The Server ISO keeps sshd enabled. python3 is there because users
