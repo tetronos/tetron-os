@@ -571,13 +571,13 @@ Ansible can manage the machine, and the wifi firmware and wifi stack
 and drive mounting without sudo (tetronos-storage: udisks2, udisksctl).
 Also sudo, less, the editor nano, the file manager mc, cron,
 time sync (systemd-timesyncd), compressed swap in RAM
-(systemd-zram-generator), earlyoom and the firewall ufw, which stays
-off until you enable it (sudo ufw allow ssh; sudo ufw enable).
+(systemd-zram-generator), earlyoom and the firewall tools nftables and
+ufw, both off until you enable one of them (sudo ufw allow ssh; sudo ufw enable).
 """
 depends = ["tetronos-core (>= 0.15.0-6)", "tetronos-core (<< 0.16)", "tetronos-firmware-wifi (>= 0.15.0-1)", "tetronos-firmware-wifi (<< 0.16)",
            "tetronos-storage (>= 0.15.0-1)", "tetronos-storage (<< 0.16)",
            "openssh-server", "python3", "python3-apt", "sudo", "less", "nano", "mc", "systemd-timesyncd", "cron",
-           "systemd-zram-generator", "earlyoom", "ufw", "tetronos-base-config (>= 0.15.0-9)", "tetronos-base-config (<< 0.16)"]
+           "systemd-zram-generator", "earlyoom", "nftables", "ufw", "tetronos-base-config (>= 0.15.0-9)", "tetronos-base-config (<< 0.16)"]
 
 [[package]]
 name = "tetronos-desktop-config"
