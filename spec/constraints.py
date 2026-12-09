@@ -125,3 +125,15 @@ class DesktopIsoParity(Constraint):
     """
     constraint_id = "CON-T10"
     enforcement_logic = "{{ parity.ok }}"
+
+
+class DesktopIsoUnderBudget(Constraint):
+    """CONSTRAINT-ID: CON-T11
+
+    The newest out/tetronos-desktop-*.iso is at most 1.9 GiB
+    (2,040,109,465 bytes), the DesktopSizeBudget gate.
+    ENFORCEMENT (reconcile.py): desktop_iso.over_budget is false. Passes
+    when no Desktop ISO has been built yet.
+    """
+    constraint_id = "CON-T11"
+    enforcement_logic = "{{ not desktop_iso.over_budget }}"

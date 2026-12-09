@@ -106,3 +106,6 @@ chown -R "${HOST_UID:-0}:${HOST_GID:-0}" "$OUTDIR"
 # Not the live-build cache: its bootstrap tree seeds the next chroot, so a chown there put uid 1000 on
 # / /etc /var /home and 4600 more files of every later ISO (found on the P1, 2026-11-20).
 find "$WORK" -path "$WORK/cache" -prune -o -exec chown -h "${HOST_UID:-0}:${HOST_GID:-0}" {} +
+# Last, after the ISO is in out/ and owned by the host user: fail when it is over its edition's size
+# budget (Desktop 1.9 GiB, spec DesktopSizeBudget). The ISO stays for inspection.
+python3 "$SRC/scripts/iso_size_check.py" "$OUT"

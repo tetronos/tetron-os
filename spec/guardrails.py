@@ -77,6 +77,16 @@ class ServerSizeBudget(Requirement):
     packages and next steps."""
 
 
+class DesktopSizeBudget(Requirement):
+    """The Desktop ISO (Server default, essentials and recommended, with all
+    firmware) is at most 1.9 GiB (2,040,109,465 bytes), so it stays under the
+    2 GiB limit of a GitHub release asset with room to spare, and is kept as
+    small as possible below that. Unlike the Server target this is a gate:
+    scripts/iso_size_check.py fails the build after the ISO is copied to
+    out/ (the ISO is kept for inspection), and reconcile.py fails while the
+    newest Desktop ISO in out/ is over it (CON-T11). USER 2026-12-09."""
+
+
 class InstallerSafety(Requirement):
     """tetron-install never touches a disk before an explicit confirm screen
     showing disk, size, model and the planned layout, refuses the live

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # reconcile.py -- run from the tetron-os repo root.
-# Checks the automatable constraints (CON-T01..CON-T10) from spec/constraints.py.
+# Checks the automatable constraints (CON-T01..CON-T11) from spec/constraints.py.
 # Requirement classes (guardrails, milestones) are verified by tests and review.
 import glob
 import json
@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
+import iso_size_check  # noqa: E402
 import no_gui_check  # noqa: E402
 
 TARGET_MB = 300  # a target, not a gate: over it is fine when SIZES.md records the size
@@ -32,6 +33,17 @@ def check_server_iso() -> dict:
     sizes = Path("SIZES.md").read_text() if Path("SIZES.md").exists() else ""
     return {"built": True, "iso": isos[-1], "mb": round(mb, 1), "target_mb": TARGET_MB,
             "over_target": mb > TARGET_MB, "recorded": f"{round(mb)} MB" in sizes}
+
+
+
+def check_desktop_iso() -> dict:
+    """CON-T11: the newest Desktop ISO in out/ (not out/archive) is within its budget."""
+    isos = sorted(glob.glob("out/tetronos-desktop-*.iso"), key=lambda i: Path(i).stat().st_mtime)
+    budget = iso_size_check.BUDGETS["desktop"]
+    if not isos:
+        return {"built": False, "budget_bytes": budget, "over_budget": False}
+    size = Path(isos[-1]).stat().st_size
+    return {"built": True, "iso": isos[-1], "bytes": size, "budget_bytes": budget, "over_budget": size > budget}
 
 
 def check_no_gui() -> dict:
@@ -165,6 +177,7 @@ def check_local_docs() -> dict:
 if __name__ == "__main__":
     ctx = {
         "server_iso": check_server_iso(),
+        "desktop_iso": check_desktop_iso(),
         "no_gui": check_no_gui(),
         "secrets": check_secrets(),
         "scripts": check_scripts(),
@@ -177,6 +190,7 @@ if __name__ == "__main__":
     print(json.dumps(ctx, indent=2))
     ok = (
         (not ctx["server_iso"]["over_target"] or ctx["server_iso"]["recorded"])
+        and not ctx["desktop_iso"]["over_budget"]
         and ctx["no_gui"]["violations"] == 0
         and ctx["secrets"]["count"] == 0
         and ctx["scripts"]["failures"] == 0
