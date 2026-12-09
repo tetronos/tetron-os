@@ -259,7 +259,7 @@ postrm = "files/tetronos-branding/postrm"
 name = "tetronos-base-config"
 kind = "local"
 version = "0.15.0"
-revision = "8"
+revision = "9"
 arch = "all"
 section = "admin"
 description = "TetronOS config shared by every edition"
@@ -274,7 +274,13 @@ you enter, until the next reboot (the Settings row in tetron-wm runs it); a
 systemd unit ends a leftover one at boot. The default boot target is
 graphical.target: without a display manager it boots like multi-user.target,
 and a desktop the user installs starts by itself.
+Also the zram swap settings: half of RAM, at most 8 GB, zstd.
 """
+
+[[package.files]]
+src = "files/tetronos-base-config/50-tetronos-zram.conf"
+dst = "usr/lib/systemd/zram-generator.conf.d/50-tetronos-zram.conf"
+mode = "0644"
 
 [[package.files]]
 src = "files/tetronos-base-config/50-tetronos-ping.conf"
@@ -563,12 +569,14 @@ Installs tetronos-core, an SSH server, python3 with python3-apt so
 Ansible can manage the machine, and the wifi firmware and wifi stack
 (tetronos-firmware-wifi), so a laptop with only wifi can get online,
 and drive mounting without sudo (tetronos-storage: udisks2, udisksctl).
-Also sudo, less, the editor nano, the file manager mc, cron and
-time sync (systemd-timesyncd).
+Also sudo, less, the editor nano, the file manager mc, cron,
+time sync (systemd-timesyncd), compressed swap in RAM
+(systemd-zram-generator) and earlyoom.
 """
 depends = ["tetronos-core (>= 0.15.0-6)", "tetronos-core (<< 0.16)", "tetronos-firmware-wifi (>= 0.15.0-1)", "tetronos-firmware-wifi (<< 0.16)",
            "tetronos-storage (>= 0.15.0-1)", "tetronos-storage (<< 0.16)",
-           "openssh-server", "python3", "python3-apt", "sudo", "less", "nano", "mc", "systemd-timesyncd", "cron"]
+           "openssh-server", "python3", "python3-apt", "sudo", "less", "nano", "mc", "systemd-timesyncd", "cron",
+           "systemd-zram-generator", "earlyoom", "tetronos-base-config (>= 0.15.0-9)", "tetronos-base-config (<< 0.16)"]
 
 [[package]]
 name = "tetronos-desktop-config"

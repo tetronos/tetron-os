@@ -71,7 +71,9 @@ class TetronosBaseConfig(Requirement):
     tetronos included, has the folders the tetron-wm Files app expects
     (USER 2026-11-03) and ~/code, the code and AI folder (USER 2026-11-15:
     it was not created on the server ISO). Its postrm on remove or purge deletes those folders only
-    when they are empty. It also ships
+    when they are empty. It ships
+    /usr/lib/systemd/zram-generator.conf.d/50-tetronos-zram.conf: zram0 of
+    half the RAM, at most 8 GB, zstd. It also ships
     /usr/lib/sysctl.d/50-tetronos-ping.conf with
     `net.ipv4.ping_group_range = 0 2147483647`, so every user can ping
     through ICMP datagram sockets: the image loses ping's cap_net_raw file
@@ -444,7 +446,11 @@ class TetronosServerMeta(Requirement):
     installed package apt lists sudo for autoremove, and root is locked. less, nano and mc are
     there because people expect them on a server (USER 2026-12-08).
     systemd-timesyncd keeps the clock set: no other time sync client is
-    in the image. cron is there because admins expect crontab. apt keeps its normal behaviour: the ISO build has Recommends
+    in the image. cron is there because admins expect crontab.
+    It Depends systemd-zram-generator (swap in compressed RAM: the installer
+    makes no swap) and earlyoom (ends the largest process before the machine
+    freezes), and tetronos-base-config >= 0.15.0-9, which has the zram
+    settings (USER 2026-12-08). apt keeps its normal behaviour: the ISO build has Recommends
     off, an apt install on a running system installs them as Debian does.
     The Server ISO keeps sshd enabled. python3 is there because users
     expect Ansible to manage a server, and Ansible needs python3 on the
