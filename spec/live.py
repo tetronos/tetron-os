@@ -10,6 +10,16 @@ class IsoFromLocalAptRepo(Requirement):
     package list installs tetronos-live-config from it."""
 
 
+class TestIsoCarriesExtraDebs(Requirement):
+    """Test builds only (make iso TAG=name): the debs in packaging/extra/
+    join the build's local repository and are also put in the image as an
+    apt repository at /opt/tetronos-test-debs with the sources entry
+    /etc/apt/sources.list.d/tetronos-test-debs.list ([trusted=yes]), so an
+    upgrade on the test system (apt install tetronos-desktop) takes them when
+    their version is the higher one. A build without TAG takes none of them
+    and leaves neither in the image."""
+
+
 class TetronServiceEnabledInImage(Requirement):
     """A chroot hook enables tetron.service in the image. The tetron
     identity is still created on first daemon start on the booted system,
