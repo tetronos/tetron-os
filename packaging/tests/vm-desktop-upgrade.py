@@ -70,6 +70,11 @@ try:
         v = ver(p); check(f"{p} {v} is the test build", "~dev" in v)
     rc, out = run("grep -cE '^(E|W): ' /tmp/up.log; grep -E '^(E|W): ' /tmp/up.log | head -10")
     print("apt errors/warnings:", out.splitlines()[-12:], flush=True)
+    # tetron-wm uses the collection command only from tetron-appstore 0.15.5 on (WMINST-007)
+    _, out = run("for b in $(which -a tetron-appstore); do echo \"$b $($b --version </dev/null)\"; done")
+    print("tetron-appstore copies:", out[-400:], flush=True)
+    m = re.search(r"/usr/bin/tetron-appstore tetron-appstore (\d+)\.(\d+)\.(\d+)", out)
+    check("packaged tetron-appstore reports 0.15.5 or later (tetron-wm's version check)", m is not None and tuple(map(int, m.groups())) >= (0, 15, 5))
     rc, out = run("tetron-appstore collection list --json > /tmp/cl.json; for c in tetron-wm-tools essentials recommended extras; do grep -q \"\\\"$c\\\"\" /tmp/cl.json && echo has-$c; done", 60)
     check("collection list --json names tetron-wm-tools, essentials, recommended, extras",
           rc == 0 and all(f"has-{c}" in out for c in ("tetron-wm-tools", "essentials", "recommended", "extras")))
