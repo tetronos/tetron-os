@@ -44,6 +44,16 @@ for f in "$SRC"/packaging/extra/*.deb; do
 	[ -n "${ISO_TAG:-}" ] || { echo "skipping extra deb (no TAG, not a test build): $(basename "$f")"; continue; }
 	cp "$f" "$REPO/"; echo "extra deb: $(basename "$f")"
 done
+# Test builds only (TestIsoCarriesExtraDebs): the extra debs also go into the image as an
+# apt repository, so an upgrade on the test system (apt install tetronos-desktop) takes them.
+if [ -n "${ISO_TAG:-}" ] && ls "$SRC"/packaging/extra/*.deb >/dev/null 2>&1; then
+	T=config/includes.chroot/opt/tetronos-test-debs
+	mkdir -p "$T" config/includes.chroot/etc/apt/sources.list.d
+	cp "$SRC"/packaging/extra/*.deb "$T/"
+	(cd "$T" && apt-ftparchive packages . > Packages)
+	echo "deb [trusted=yes] file:/opt/tetronos-test-debs ./" > config/includes.chroot/etc/apt/sources.list.d/tetronos-test-debs.list
+	echo "test debs in the image: /opt/tetronos-test-debs"
+fi
 (cd "$REPO" && apt-ftparchive packages . > Packages && apt-ftparchive release . > Release)
 python3 -m http.server 8099 --bind 127.0.0.1 --directory "$REPO" >"$WORK/repo-http.log" 2>&1 &
 HTTP_PID=$!
