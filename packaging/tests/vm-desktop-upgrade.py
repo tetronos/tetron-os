@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Server to Desktop upgrade in a VM, from a test server ISO (make iso TAG=...) whose packaging/extra
 debs are in the image at /opt/tetronos-test-debs (TestIsoCarriesExtraDebs): apt install tetronos-desktop
-takes them, and tetron-appstore lists the collections.
-Usage: packaging/tests/vm-desktop-upgrade.py ISO   (needs kvm, qemu, network for the apt repositories)
+takes them, and tetron-appstore lists the collections. RELEASE=1: a release ISO (no TAG), which must
+have no test debs; the upgrade then takes the released packages from the tetronos apt repository.
+Usage: [RELEASE=1] packaging/tests/vm-desktop-upgrade.py ISO   (needs kvm, qemu, network for the apt repositories)
 Work dir: DO-NOT-COMMIT/work/vm-desktop-upgrade. V=1 prints each command's output."""
 import os, re, socket, subprocess, sys, time
 
@@ -46,9 +47,13 @@ try:
     def ver(pkg):
         _, out = run(f"dpkg-query -W -f='V=${{Version}}\\n' {pkg} 2>/dev/null")
         m = re.search(r"V=(\S+)\r?\n", out); return m.group(1) if m else ""
-    rc, _ = run("test -f /opt/tetronos-test-debs/Packages && test -f /etc/apt/sources.list.d/tetronos-test-debs.list")
-    check("test debs repository in the image", rc == 0)
-    check("server has tetron-wm from the test debs", "~dev" in ver("tetron-wm"))
+    rc, _ = run("test -f /opt/tetronos-test-debs/Packages || test -f /etc/apt/sources.list.d/tetronos-test-debs.list")
+    if os.environ.get("RELEASE"):
+        check("release ISO: no test debs repository in the image", rc != 0)
+        check("release ISO: tetron-wm is a released version", "~" not in ver("tetron-wm") and ver("tetron-wm") != "")
+    else:
+        check("test debs repository in the image", rc == 0)
+        check("server has tetron-wm from the test debs", "~dev" in ver("tetron-wm"))
     rc, _ = run("command -v tetron-appstore"); check("server has no tetron-appstore yet", rc != 0)
     # tetron-wm's App Collections install row on a fresh live image (WMINST-007): no package lists
     # yet, so it must take the apt path because of the tetronos source, update, then install.
@@ -74,8 +79,17 @@ try:
     for b in ("mpv", "ffmpeg", "pass", "yt-dlp"):
         rc, _ = run(f"{b} --version >/dev/null 2>&1 || {b} -version >/dev/null 2>&1 || {b} version >/dev/null 2>&1")
         check(f"{b} still runs after the purge", rc == 0)
+    # RELEASE=1: the released versions from the tetronos apt repository, at least these (MIN_VERSIONS,
+    # "pkg=ver,..." overrides); else the test builds from /opt/tetronos-test-debs.
+    mins = dict(x.split("=") for x in os.environ.get("MIN_VERSIONS", "tetron-wm=0.15.45,tetron-wm-desktop=0.15.45,"
+                "tetron-appstore=0.15.5,tetron-wm-essentials=0.15.20,tetron-wm-recommended=0.15.20").split(","))
     for p in ("tetron-wm", "tetron-wm-desktop", "tetron-appstore", "tetron-wm-essentials", "tetron-wm-recommended"):
-        v = ver(p); check(f"{p} {v} is the test build", "~dev" in v)
+        v = ver(p)
+        if os.environ.get("RELEASE"):
+            rc, _ = run(f"dpkg --compare-versions '{v}' ge '{mins[p]}'")
+            check(f"{p} {v} is a release, {mins[p]} or later", "~" not in v and rc == 0)
+        else:
+            check(f"{p} {v} is the test build", "~dev" in v)
     rc, out = run("grep -cE '^(E|W): ' /tmp/up.log; grep -E '^(E|W): ' /tmp/up.log | head -10")
     print("apt errors/warnings:", out.splitlines()[-12:], flush=True)
     # tetron-wm uses the collection command only from tetron-appstore 0.15.5 on (WMINST-007)
