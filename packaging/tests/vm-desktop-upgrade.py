@@ -50,6 +50,14 @@ try:
     check("test debs repository in the image", rc == 0)
     check("server has tetron-wm from the test debs", "~dev" in ver("tetron-wm"))
     rc, _ = run("command -v tetron-appstore"); check("server has no tetron-appstore yet", rc != 0)
+    # tetron-wm's App Collections install row on a fresh live image (WMINST-007): no package lists
+    # yet, so it must take the apt path because of the tetronos source, update, then install.
+    rc, _ = run("ls /etc/apt/sources.list.d/tetronos*"); check("tetronos apt source present (install row takes the apt path)", rc == 0)
+    rc, out = run("sudo apt-get update -q > /tmp/upd.log 2>&1 && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q tetron-appstore > /tmp/as.log 2>&1", 600)
+    check("install row: apt-get update then install tetron-appstore", rc == 0)
+    rc, out = run("ls ~/.local/bin/tetron-appstore 2>/dev/null; tetron-appstore --version </dev/null")
+    check("fresh install row gives tetron-appstore 0.15.5 or later, nothing in ~/.local/bin",
+          re.search(r"tetron-appstore 0\.(1[6-9]|[2-9]\d)\.\d|tetron-appstore 0\.15\.([5-9]|\d\d)|tetron-appstore [1-9]\.", out) is not None and ".local/bin/tetron-appstore" not in out.split("--version")[-1])
     rc, out = run("sudo apt-get update -qq 2>&1 | tail -3", 300); check("apt-get update", rc == 0)
     rc, out = run("sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q tetronos-desktop > /tmp/up.log 2>&1", 3600)
     check("apt install tetronos-desktop", rc == 0)
