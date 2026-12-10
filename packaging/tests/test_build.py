@@ -27,6 +27,30 @@ class DebFieldMismatches(unittest.TestCase):
         self.assertIn("Architecture", got[0])
 
 
+class InstallOrder(unittest.TestCase):
+    """--list-tests --debs-dir: a deb comes after the manifest packages it Depends on (tetron-wm-desktop
+    after tetron-appstore, though the manifest lists it first); manifest order otherwise."""
+    def deb(self, d, name, depends):
+        import subprocess, tempfile
+        root = Path(tempfile.mkdtemp(dir=d)); (root / "DEBIAN").mkdir()
+        (root / "DEBIAN" / "control").write_text(f"Package: {name}\nVersion: 1-1\nArchitecture: all\n"
+            f"Maintainer: t <t@example.invalid>\n" + (f"Depends: {depends}\n" if depends else "") + "Description: t\n")
+        subprocess.run(["dpkg-deb", "-b", "--root-owner-group", str(root), str(Path(d) / f"{name}_1-1_all.deb")],
+                       check=True, capture_output=True)
+
+    def test_depends_first_else_manifest_order(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        pkgs = [{"name": n, "version": "1", "revision": "1", "arch": "all", "kind": "deb"}
+                for n in ("wm", "desktop", "other", "appstore")]
+        self.deb(d, "wm", "")
+        self.deb(d, "desktop", "wm (>= 1), appstore | curl, libc6")
+        self.deb(d, "other", "")
+        self.deb(d, "appstore", "curl")
+        got = [p["name"] for p in build.install_order(pkgs, Path(d))]
+        self.assertEqual(got, ["wm", "other", "appstore", "desktop"])
+
+
 class DebTarget(unittest.TestCase):
     def test_canonical_name(self):
         self.assertEqual(build.deb_filename(PKG), "tetron_0.15.0-1_amd64.deb")
