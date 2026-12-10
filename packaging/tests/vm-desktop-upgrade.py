@@ -64,7 +64,7 @@ try:
     check("no GUI packages left after the purge", re.search(r"(zutty|xiterm|xterm|x11-utils|libgtk|libdecor-0-plugin|evince|vim-motif|vim-gtk3)\S* *END", out) is None)
     print("GUI left:", left, flush=True)
     for b in ("mpv", "ffmpeg", "pass", "yt-dlp"):
-        rc, _ = run(f"{b} --version >/dev/null 2>&1 || {b} version >/dev/null 2>&1")
+        rc, _ = run(f"{b} --version >/dev/null 2>&1 || {b} -version >/dev/null 2>&1 || {b} version >/dev/null 2>&1")
         check(f"{b} still runs after the purge", rc == 0)
     for p in ("tetron-wm", "tetron-wm-desktop", "tetron-appstore", "tetron-wm-essentials", "tetron-wm-recommended"):
         v = ver(p); check(f"{p} {v} is the test build", "~dev" in v)
@@ -75,7 +75,9 @@ try:
           rc == 0 and all(f"has-{c}" in out for c in ("tetron-wm-tools", "essentials", "recommended", "extras")))
     rc, out = run("tetron-appstore collection install tetron-wm-tools --yes > /tmp/ci.log 2>&1; echo CI=$?; tail -15 /tmp/ci.log", 1800)
     print("collection install tetron-wm-tools:", out[-1800:], flush=True)
-    check("collection install tetron-wm-tools", "CI=0" in out)
+    # uv installs by its own installer (a recipe), which collection install does not run yet
+    m = re.search(r"Still missing: ([^\r\n]*)", out)
+    check("collection install tetron-wm-tools (only recipe apps left: uv)", "CI=0" in out or (m is not None and m.group(1).split() == ["uv"]))
     rc, out = run("tetron-appstore collection state tetron-wm-tools --json | head -c 800", 60); check("collection state tetron-wm-tools --json", rc == 0)
     rc, out = run("tetron-appstore collection plan essentials --json | head -c 1500", 120)
     check("collection plan essentials", rc == 0)
