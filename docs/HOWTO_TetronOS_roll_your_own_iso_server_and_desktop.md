@@ -177,6 +177,13 @@ Server or server with firmware to desktop (adds the desktop, the browser, the ap
 
     sudo apt install tetronos-desktop
 
+apt follows Recommends, and some Debian packages recommend X11 tools that do nothing on a console system: an X terminal (zutty, through xdg-utils), the X client tools (x11-utils) and the GTK window decoration plugin (through mpv and ffmpeg, which pulls GTK 3). Nothing depends on them; remove them after the upgrade (the Desktop ISO never has them):
+
+    sudo apt purge zutty x11-utils libdecor-0-plugin-1-gtk
+    sudo apt autoremove
+
+TetronOS installs no GUI on its own; installing one yourself (xfce4, for example) works as usual. A later update can bring one back in the rare case a package newly recommends it; the same lines remove it again.
+
 A running ssh server stays enabled during the upgrade, so a remote machine stays reachable.
 
 ## Troubleshooting
