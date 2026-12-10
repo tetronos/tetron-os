@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the TetronOS .debs from packaging/manifest.toml. Stdlib + dpkg-deb only.
 
-Usage: build.py [--only NAME] [--out DIR] [--list-tests] [--list-debs]
+Usage: build.py [--only NAME] [--out DIR] [--list-tests [--debs-dir DIR]] [--list-debs]
 """
 import argparse
 import hashlib
@@ -309,6 +309,27 @@ def next_minor(version: str) -> str:
     return f"{major}.{int(minor) + 1}"
 
 
+def install_order(pkgs: list[dict], debdir: Path) -> list[dict]:
+    """pkgs ordered so each comes after the manifest packages its built deb Depends or Pre-Depends on
+    (stable: otherwise manifest order). The container tests install one deb at a time, so a package
+    must follow what it needs, whatever its place in the manifest."""
+    names = {p["name"] for p in pkgs}
+    needs = {}
+    for p in pkgs:
+        f = debdir / deb_filename(p)
+        rel = subprocess.run(["dpkg-deb", "-f", str(f), "Pre-Depends", "Depends"], capture_output=True,
+                             text=True, check=True).stdout if f.exists() else ""
+        alts = re.split(r"[,|]", re.sub(r"^[A-Za-z-]+:", "", rel, flags=re.M))
+        needs[p["name"]] = {a.split("(")[0].split(":")[0].strip() for a in alts} & names - {p["name"]}
+    out, done = [], set()
+    while len(out) < len(pkgs):
+        ready = [p for p in pkgs if p["name"] not in done and needs[p["name"]] <= done]
+        if not ready:
+            die("dependency cycle among: " + ", ".join(p["name"] for p in pkgs if p["name"] not in done))
+        out.append(ready[0]); done.add(ready[0]["name"])
+    return out
+
+
 def pin_problems(packages: list[dict]) -> list[str]:
     """Relations to packages built here must be a floor plus the next core
     minor as ceiling: `name (>= FLOOR), name (<< NEXT_MINOR)`, never `=`,
@@ -349,6 +370,8 @@ def main() -> None:
     ap.add_argument("--only", help="build only this package")
     ap.add_argument("--out", default=str(HERE / "out"))
     ap.add_argument("--list-tests", action="store_true", help="print 'name|smoke command' lines")
+    ap.add_argument("--debs-dir", metavar="DIR",
+                    help="with --list-tests: list in install order, from the Depends of the debs in DIR")
     ap.add_argument("--list-debs", action="store_true", help="print the .deb file names this manifest makes")
     ap.add_argument("--local-debs", metavar="DIR",
                     help="test builds only: take a kind = deb package from DIR when DIR has its file name")
@@ -365,7 +388,7 @@ def main() -> None:
             print(deb_filename(p))
         return
     if a.list_tests:
-        for p in pkgs:
+        for p in install_order(pkgs, Path(a.debs_dir)) if a.debs_dir else pkgs:
             print(f"{p['name']}|{p['version']}-{p['revision']}|{p.get('smoke', '')}")
         return
     epoch = int(os.environ.get("SOURCE_DATE_EPOCH", top["source_date_epoch"]))

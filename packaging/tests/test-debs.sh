@@ -17,7 +17,8 @@ for f in $(python3 "$PKG/build.py" --list-debs); do
 	[ -f "$PKG/out/$f" ] || { echo "missing $PKG/out/$f; run: make debs" >&2; exit 1; }
 	ln "$PKG/out/$f" "$DEBS/$f" 2>/dev/null || cp "$PKG/out/$f" "$DEBS/$f"
 done
-python3 "$PKG/build.py" --list-tests > "$DEBS/tests.list"
+# In install order (each deb after the manifest packages it Depends on), not manifest order.
+python3 "$PKG/build.py" --list-tests --debs-dir "$DEBS" > "$DEBS/tests.list"
 docker run --rm -v "$DEBS:/debs:ro" -v "$HERE/in-container.sh:/in-container.sh:ro" -v "$PIN:/kmscon-backports.pref:ro" \
 	debian:trixie sh /in-container.sh
 docker run --rm -v "$DEBS:/debs:ro" -v "$HERE/meta-in-container.sh:/meta-in-container.sh:ro" -v "$PIN:/kmscon-backports.pref:ro" \
