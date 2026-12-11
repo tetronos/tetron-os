@@ -310,7 +310,7 @@ postrm = "files/tetronos-base-config/postrm"
 name = "tetronos-firstboot"
 kind = "local"
 version = "0.15.0"
-revision = "5"
+revision = "6"
 arch = "all"
 section = "admin"
 description = "TetronOS first boot: tetron operator, pending invite join"
@@ -321,7 +321,7 @@ an invite in /etc/tetron/pending-invite, joins that mesh and deletes the
 invite. The unit is enabled by the image or the installer, not by the
 package.
 """
-depends = ["tetron (>= 0.15.3)", "network-manager"]
+depends = ["tetron (>= 0.15.3)"]
 
 [[package.files]]
 src = "files/tetronos-firstboot/tetronos-firstboot.service"

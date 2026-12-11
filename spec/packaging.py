@@ -51,12 +51,17 @@ class TetronFirstBootOperator(Requirement):
     0.2 s after start), so set-operator is retried every 2 s for up to 60 s
     and its error text is logged when it still fails. If
     /etc/tetron/pending-invite exists (written 0600 by the installer, or
-    dropped in by hand), it waits up to 60 s for the network
-    (nm-online), runs `tetron join --invite-file /etc/tetron/pending-invite`
+    dropped in by hand), it waits up to 60 s for a default route
+    (read from /proc/net/route, so it needs neither NetworkManager nor any
+    other network manager: cloud images use systemd-networkd), runs `tetron join --invite-file /etc/tetron/pending-invite`
     and deletes the file whatever the result. The invite never appears in
     argv, the journal or a log; only the step names and outcomes are logged.
     Packages never enable units: the image enables it (live hook), the
-    installer enables it on the target. tetronos-core Depends on it
+    installer enables it on the target. Since 0.15.0-6 the package does not
+    Depend on network-manager (a cloud image has none; tetronos-core still
+    does) and the unit also orders After=network-online.target and
+    cloud-final.service, so on a cloud image the invite that cloud-init
+    wrote from user-data exists before the join runs. tetronos-core Depends on it
     (USER 2026-11-04, join plan decisions 13 and 14). Since 0.15.0-5 it
     no longer enables tetron-wm's full screen video helper
     (tetron-wm-fullscreen@USER on tty9), and the Desktop image no longer
