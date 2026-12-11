@@ -2,8 +2,24 @@
 # TetronOS first boot: make the primary user the tetron operator, then join
 # with a pending invite if one was left in /etc/tetron/pending-invite. The
 # invite is never printed; the file is deleted whatever the result.
-invite=/etc/tetron/pending-invite
-stamp=/var/lib/tetronos/firstboot.done
+# The paths and the wait are overridable so the script can be tested without root.
+invite=${TETRONOS_INVITE:-/etc/tetron/pending-invite}
+stamp=${TETRONOS_STAMP:-/var/lib/tetronos/firstboot.done}
+passwd=${TETRONOS_PASSWD:-/etc/passwd}
+route=${TETRONOS_ROUTE_FILE:-/proc/net/route}
+net_wait=${TETRONOS_NET_WAIT:-60}
+
+# Network-agnostic wait: a default route exists (NetworkManager, systemd-networkd,
+# cloud-init netplan and ifupdown all set one). Needs no NetworkManager.
+net_up() { awk '$2 == "00000000" { found = 1 } END { exit !found }' "$route" 2>/dev/null; }
+wait_net() {
+	i=0
+	until net_up; do
+		i=$((i + 1))
+		[ "$i" -le "$net_wait" ] || return 1
+		sleep 1
+	done
+}
 
 mkdir -p "${stamp%/*}" && : > "$stamp"
 
@@ -15,7 +31,7 @@ until tetron status >/dev/null 2>&1; do
 done
 
 # The lowest uid in the user range, not the first line: usermod -l moves a renamed user to the end.
-user=$(awk -F: '$3 >= 1000 && $3 < 60000 { print $3, $1 }' /etc/passwd | sort -n | awk 'NR == 1 { print $2 }')
+user=$(awk -F: '$3 >= 1000 && $3 < 60000 { print $3, $1 }' "$passwd" | sort -n | awk 'NR == 1 { print $2 }')
 if [ -n "$user" ]; then
 	# The daemon can answer status before it accepts set-operator: retry.
 	i=0
@@ -33,7 +49,7 @@ else
 fi
 
 if [ -f "$invite" ]; then
-	nm-online -q -t 60 || echo "join: network not up after 60 s, trying anyway"
+	wait_net || echo "join: network not up after $net_wait s, trying anyway"
 	if tetron join --invite-file "$invite" >/dev/null 2>&1; then
 		echo "join: ok"
 	else
