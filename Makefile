@@ -65,4 +65,5 @@ debs:
 
 test-debs: debs
 	python3 packaging/tests/test_build.py
+	python3 packaging/tests/test_firstboot.py
 	sh packaging/tests/test-debs.sh
