@@ -1,0 +1,11 @@
+#!/bin/sh
+# The boot line names console=ttyS0, so systemd starts a serial login. On a machine without that port
+# the port node still exists, agetty fails on it and is restarted every 10 s for as long as the system
+# runs (1482 times in 5 hours on an Eee PC, about 1% of a core and journal growth in RAM). Skip the
+# unit when the port does not answer.
+set -e
+mkdir -p /etc/systemd/system/serial-getty@.service.d
+cat > /etc/systemd/system/serial-getty@.service.d/tetronos-port.conf <<'UNIT'
+[Service]
+ExecCondition=/bin/stty -F /dev/%I
+UNIT
