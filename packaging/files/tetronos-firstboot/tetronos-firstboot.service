@@ -1,9 +1,11 @@
 [Unit]
 Description=TetronOS first boot: tetron operator and pending invite join
-# cloud-final.service: on a cloud image cloud-init writes the invite (user-data) first.
-# NetworkManager.service, network-online.target and cloud-final.service are ordering
+# cloud-config.service: on a cloud image cloud-init writes the invite (user-data write_files) first.
+# Not cloud-final.service: it is ordered After=multi-user.target and this unit is wanted by
+# multi-user.target, an ordering cycle in which systemd drops this unit's job (it never ran).
+# NetworkManager.service, network-online.target and cloud-config.service are ordering
 # hints only: a unit that is not installed is ignored.
-After=tetron.service live-config.service NetworkManager.service network-online.target cloud-final.service
+After=tetron.service live-config.service NetworkManager.service network-online.target cloud-config.service
 Wants=tetron.service
 ConditionPathExists=!/var/lib/tetronos/firstboot.done
 

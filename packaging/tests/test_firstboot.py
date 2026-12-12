@@ -102,11 +102,20 @@ class Packaging(unittest.TestCase):
     def test_script_has_no_nm_online_call(self):
         self.assertNotIn("nm-online", SCRIPT.read_text())
 
-    def test_unit_orders_after_cloud_final_and_network_online(self):
+    def test_unit_orders_after_cloud_config_and_network_online(self):
         text = UNIT.read_text()
         after = " ".join(line for line in text.splitlines() if line.startswith("After="))
-        for name in ("tetron.service", "live-config.service", "network-online.target", "cloud-final.service"):
+        for name in ("tetron.service", "live-config.service", "network-online.target", "cloud-config.service"):
             self.assertIn(name, after)
+
+    def test_unit_is_not_ordered_after_anything_that_waits_for_multi_user(self):
+        # cloud-final.service is After=multi-user.target; the unit is WantedBy=multi-user.target, so
+        # ordering it After=cloud-final.service is a cycle and systemd deletes the unit's job.
+        text = UNIT.read_text()
+        after = " ".join(line for line in text.splitlines() if line.startswith("After="))
+        self.assertNotIn("cloud-final.service", after)
+        self.assertNotIn("multi-user.target", after)
+        self.assertIn("WantedBy=multi-user.target", text)
 
     def test_script_is_posix_sh_syntax_valid(self):
         self.assertEqual(subprocess.run(["sh", "-n", str(SCRIPT)]).returncode, 0)
