@@ -1,0 +1,7 @@
+#!/bin/sh
+# WiFi power saving on for every NetworkManager connection (3 = enable). Idle on an Eee PC with a
+# Ralink card it took the card from about 110 to 21 interrupts a second and kernel work items from
+# about 112 to 41 a second. A card that misbehaves with it: remove the file, or set 2 (disable).
+set -e
+mkdir -p /etc/NetworkManager/conf.d
+printf '[connection]\nwifi.powersave = 3\n' > /etc/NetworkManager/conf.d/tetronos-wifi-powersave.conf
