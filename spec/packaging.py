@@ -60,8 +60,10 @@ class TetronFirstBootOperator(Requirement):
     installer enables it on the target. Since 0.15.0-6 the package does not
     Depend on network-manager (a cloud image has none; tetronos-core still
     does) and the unit also orders After=network-online.target and
-    cloud-final.service, so on a cloud image the invite that cloud-init
-    wrote from user-data exists before the join runs. tetronos-core Depends on it
+    cloud-config.service, so on a cloud image the invite that cloud-init
+    wrote from user-data (write_files) exists before the join runs. Not
+    cloud-final.service: it is After=multi-user.target, this unit is wanted by
+    multi-user.target, and that cycle made systemd skip the unit (0.15.0-6). tetronos-core Depends on it
     (USER 2026-11-04, join plan decisions 13 and 14). Since 0.15.0-5 it
     no longer enables tetron-wm's full screen video helper
     (tetron-wm-fullscreen@USER on tty9), and the Desktop image no longer
