@@ -24,49 +24,49 @@ maintainer = "TetronOS <noreply@tetron.invalid>"
 [[package]]
 name = "tetron"
 kind = "deb"
-version = "0.15.15"
+version = "0.15.16"
 revision = "1"
 arch = "amd64"
 smoke = "tetron --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron/releases/download/v0.15.15/tetron_0.15.15-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron/releases/download/v0.15.15/tetron_0.15.15-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron/releases/download/v0.15.16/tetron_0.15.16-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron/releases/download/v0.15.16/tetron_0.15.16-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-tui"
 kind = "deb"
-version = "0.15.6"
+version = "0.15.7"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-tui --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.6/tetron-tui_0.15.6-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.6/tetron-tui_0.15.6-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.7/tetron-tui_0.15.7-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.7/tetron-tui_0.15.7-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-wm"
 kind = "deb"
-version = "0.15.48"
+version = "0.15.50"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-wm --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.48/tetron-wm_0.15.48-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.48/tetron-wm_0.15.48-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.50/tetron-wm_0.15.50-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.50/tetron-wm_0.15.50-1_amd64.deb.sha256"
 
 [[package]]
 name = "tetron-wm-desktop"
 kind = "deb"
-version = "0.15.48"
+version = "0.15.50"
 revision = "1"
 arch = "all"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.48/tetron-wm-desktop_0.15.48-1_all.deb"
-sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.48/tetron-wm-desktop_0.15.48-1_all.deb.sha256"
+url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.50/tetron-wm-desktop_0.15.50-1_all.deb"
+sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.50/tetron-wm-desktop_0.15.50-1_all.deb.sha256"
 
 [[package]]
 name = "tetron-wm-essentials"
@@ -163,14 +163,14 @@ sha256_url = "https://github.com/tetronos/tetron-browser/releases/download/v0.15
 [[package]]
 name = "tetron-ladybird"
 kind = "deb"
-version = "0.15.8"
+version = "0.15.9"
 revision = "1"
 arch = "amd64"
 smoke = "tetron-ladybird --version"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.8/tetron-ladybird_0.15.8-1_amd64.deb"
-sha256_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.8/tetron-ladybird_0.15.8-1_amd64.deb.sha256"
+url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.9/tetron-ladybird_0.15.9-1_amd64.deb"
+sha256_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.9/tetron-ladybird_0.15.9-1_amd64.deb.sha256"
 
 [[package]]
 name = "kmscon"
