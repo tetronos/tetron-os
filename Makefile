@@ -57,9 +57,12 @@ endif
 distclean:
 	rm -rf out
 
-.PHONY: debs test-debs
+.PHONY: debs test-debs cloud
 # LOCAL_DEBS=DIR: test builds only, kind = deb packages are taken from DIR
 # when it has their file name (build.py --local-debs); never for a release.
+cloud:
+	sh scripts/build-cloud.sh
+
 debs:
 	python3 packaging/build.py $(if $(LOCAL_DEBS),--local-debs $(LOCAL_DEBS))
 

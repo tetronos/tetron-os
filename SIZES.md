@@ -20,3 +20,11 @@ Server edition target: 300 MB (fungible, not a gate).
 | 2026-11-25 | server v0.15.8 (`tetronos-server-v0158`): tetronos-storage (udisks2, exfatprogs, dosfstools, ntfs-3g), tetron-wm 0.15.25, tetronos-install 0.15.1 | 490 MB | n/a | n/a | +29 MB over the 2026-11-18 server ISO (460,324,864 to 489,684,992 bytes): udisks2 with libblockdev and the filesystem tools, and the installer; first published server ISO. Desktop v0.15.8 1627 MB (1,627,389,952 bytes) |
 | 2026-12-01 | server v0.15.13 (`tetronos-server-v01513c`), the same size as the 2026-11-30 test builds wm01529 and wm01531 | 501 MB | n/a | n/a | +12 MB over the 2026-11-25 server ISO (489,684,992 to 501,219,328 bytes), from newer tetron suite packages (tetron 0.15.7 to 0.15.9, tetron-wm 0.15.25 to 0.15.34, tetronos-install 0.15.1 to 0.15.2). Desktop v0.15.13 1651 MB (1,651,212,288 bytes) |
 | 2026-12-08 | server TEST build `tetronos-server-default1` (TAG=default1): tetronos-server 0.15.0-9 (less, nano, mc), no tetron-catalog-data | 506 MB | n/a | n/a | +4.2 MB over the 2026-12-06 server ISO (502,267,904 to 506,462,208 bytes) |
+
+# Cloud image sizes
+
+Budget: `.raw.tar.gz` under 600 MB (`scripts/cloud_size_check.py`).
+
+| Date | Build | raw.tar.gz | qcow2 | Installed | Note |
+|---|---|---|---|---|---|
+| 2026-12-15 | `make cloud` amd64, tetronos-cloud 0.15.0-1 on Debian genericcloud 20261209-2687, 4 GB disk | 322 MB | 346 MB | 329 packages, 502 MiB | 278 MB under the budget; largest are from the Debian base (vim-runtime 37 MiB, kernel 34 MiB, grub-common 17 MiB, qemu-utils 12 MiB), tetron 16 MiB, tetron-wm 12 MiB; trim candidates for later: vim-runtime, qemu-utils, locales |
