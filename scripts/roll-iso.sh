@@ -37,4 +37,4 @@ for e in $EDITIONS; do
 		*) echo "unknown edition: $e (server, server-fw, desktop)" >&2; exit 1 ;;
 	esac
 done
-ls -lh out/*"$(date +%Y%m%d)"*.iso
+ls -lht out/*.iso | head -n "$(set -- $EDITIONS; echo $#)"

@@ -44,6 +44,10 @@ Work on a branch, never directly on `main`:
 
     git switch -c packaging/bump-components-$(date +%Y%m%d)
 
+`packaging/extra/` holds hand-built test debs (version suffix `~dev`). A build with `TAG=` (step 8) puts everything in it into the image, so it must be empty for a release:
+
+    ls packaging/extra
+
 ## About the manifest
 
 `packaging/manifest.toml` is the single list of every `.deb` the ISO is made from. Nothing else decides which version of a component goes in. Each package is one `[[package]]` block with a `kind` that says where it comes from.
@@ -57,13 +61,13 @@ The fields you will touch most:
 
 - `version` and `revision`: the deb is `name_version-revision`. For a release deb the version is the release tag without the `v`, and the revision is almost always `1`.
 - `url` and `sha256_url`: both contain the tag and the file name, so a version bump changes the `version` line and both URLs. Step 5 does this for you.
-- `depends`: relations between packages built here. Write `"name (>= FLOOR)"` and `"name (<< NEXT_MINOR)"`, never `=`. The floor is the lowest revision that has what the dependent needs, the ceiling keeps one minor release (0.15.x) together.
+- `depends`: relations between packages built here. Write `"name (>= FLOOR)"` and `"name (<< NEXT_MINOR)"`, never `=`. The floor is the lowest revision that has what the dependent needs, the ceiling keeps one minor release of the packages built here together.
 - `smoke`: a command run after install to prove the binary works, for example `tetron --version`.
 
 Rules to remember:
 
 - A package built here (kind `meta` or `local`) gets a new `revision` with every change, because the apt repository holds one `.deb` per version.
-- The tetron core and its add-ons use the same minor version (0.15.x).
+- An add-on's minor version is never above the tetron core's. An add-on may stay on an older minor when it has nothing to ship, so a tetron 0.16.x core with add-ons on 0.15.x is normal.
 - Read the comment at the top of the manifest for the full rules, including `breaks` and `replaces` when a file moves between packages.
 
 See what the manifest currently builds, without building:
@@ -88,6 +92,11 @@ Review what changed, then commit on your branch:
     git commit -am "packaging: the ISO takes the latest component releases"
 
 If a new release needs a package the manifest does not have, the build fails later with `has no installation candidate`. Add a `[[package]]` block for it by copying a neighbouring `kind = "deb"` block, then commit again.
+
+For an ISO you only use yourself, build from this branch. For an ISO other people will use, land the pin commit on `main` first (a pull request, merged with rebase) and build from the merged `main`: a rebase merge gives the commit a new id, so an ISO built from the branch does not match what is on `main`.
+
+    git switch main && git pull --ff-only
+    git log --oneline -1        # must be the pins commit
 
 ## 6. Check the packaging
 
@@ -120,44 +129,61 @@ Check it starts and stop it again if you wish (`make iso` starts it by itself):
 
 ## 8. Build the ISOs
 
-The server ISO, about 515 MB. The finished file lands in `out/` and the full log in `out/logs/`.
+The server ISO, about 500 MB. The finished file lands in `out/` and the full log in `out/logs/`.
 
     make iso EDITION=server
 
-The server edition with all firmware, for real hardware (graphics, network cards, sound), about 910 MB. The name carries `-fw`, `tetronos-server-fw-YYYYMMDD-amd64.iso`. The plain server already has the wifi firmware and the wifi stack (`tetronos-firmware-wifi`); `FIRMWARE=all` adds the rest (`tetronos-firmware`).
+The server edition with all firmware, for real hardware (graphics, network cards, sound), about 900 MB. The name carries `-fw`, `tetronos-server-fw-YYYYMMDD-amd64.iso`. The plain server already has the wifi firmware and the wifi stack (`tetronos-firmware-wifi`); `FIRMWARE=all` adds the rest (`tetronos-firmware`).
 
     make iso EDITION=server FIRMWARE=all
 
-The desktop ISO, about 1.6 GB. It always has all firmware, so its name has no `-fw`: `tetronos-desktop-YYYYMMDD-amd64.iso`.
+The desktop ISO, about 1.5 GB. It always has all firmware, so its name has no `-fw`: `tetronos-desktop-YYYYMMDD-amd64.iso`.
 
     make iso EDITION=desktop
 
 Same-name ISOs are never overwritten, the older one is moved to `out/archive/`.
 
+The date in the file name is the build machine's date in UTC, so it can differ from your local date around midnight. The commands below use `*` for it.
+
+To name a release, add `TAG`. The file is then `tetronos-server-v0.16.0-YYYYMMDD-amd64.iso`, and every `.deb` in `packaging/extra/` goes into the image (it must be empty, step 3):
+
+    make iso EDITION=server TAG=v0.16.0
+    make iso EDITION=desktop TAG=v0.16.0
+
 ## 9. Check the result
 
-List the new files. The name carries the edition and the date, for example `tetronos-server-YYYYMMDD-amd64.iso`. The `.packages` file lists every package inside.
+List the newest files. The name carries the edition and the date (and the tag, if you gave one), for example `tetronos-server-YYYYMMDD-amd64.iso`. The `.packages` file lists every package inside.
 
-    ls -lh out/*$(date +%Y%m%d)*
+    ls -lht out/*.iso out/*.packages | head
 
-Confirm the new versions are inside the ISO:
+Confirm the new versions are inside the ISO, and that no test deb got in (the count must be 0):
 
-    grep -E '^tetron' out/tetronos-server-$(date +%Y%m%d)-amd64.packages
+    grep -E '^tetron' out/tetronos-server-*-amd64.packages
+    grep -c '~dev' out/tetronos-server-*-amd64.packages
 
-Write down a checksum to share with the ISO:
+The start of the build log names where each package came from. For a release every component line ends with `(release deb)`, and there is no `extra deb:` line:
 
-    sha256sum out/tetronos-server-$(date +%Y%m%d)-amd64.iso
+    grep -E 'release deb|extra deb' out/logs/$(ls -t out/logs | head -1)
+
+Write down a checksum to share with the ISO. Run it in the directory of the file, so the checksum file names the file without a path:
+
+    cd out && sha256sum tetronos-server-*-amd64.iso | tee tetronos-server.iso.sha256 && cd ..
 
 ## 10. Boot it
 
 Try it in a VM first. Never test a new ISO on real hardware before it works in a VM.
 
-    qemu-system-x86_64 -enable-kvm -m 4G -cdrom out/tetronos-server-$(date +%Y%m%d)-amd64.iso -boot d
+    qemu-system-x86_64 -enable-kvm -m 4G -cdrom out/tetronos-server-*-amd64.iso -boot d
+
+The repository can also boot an ISO unattended, in BIOS and in UEFI mode, and wait for the login prompt (`PASS` and exit code 0 mean it booted; the last number is the timeout in seconds). It needs `ovmf` and writes its logs and screenshots to `out/boot-*`:
+
+    tests/boot-live.sh out/tetronos-server-*-amd64.iso bios 300
+    tests/boot-live.sh out/tetronos-server-*-amd64.iso uefi 300
 
 To write it to a USB stick (replace `/dev/sdX` with the stick, check with `lsblk`, everything on it is lost):
 
     lsblk
-    sudo dd if=out/tetronos-server-$(date +%Y%m%d)-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
+    sudo dd if=out/tetronos-server-*-amd64.iso of=/dev/sdX bs=4M status=progress conv=fsync
 
 ## 11. All of it in one script
 
