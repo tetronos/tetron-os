@@ -1,0 +1,6 @@
+#!/bin/sh
+# One line before the desktop: the tetron mesh of this VM. Silent when tetron does not answer.
+out=$(tetron status 2>/dev/null) || exit 0
+net=$(printf '%s\n' "$out" | awk '$1 == "network" { print $2; exit }')
+if [ -n "$net" ]; then echo "tetron mesh: $net ($(hostname))"
+else echo "tetron: not joined to a mesh (tetron join <invite>)"; fi

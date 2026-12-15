@@ -23,6 +23,8 @@ docker run --rm -v "$DEBS:/debs:ro" -v "$HERE/in-container.sh:/in-container.sh:r
 	debian:trixie sh /in-container.sh
 docker run --rm -v "$DEBS:/debs:ro" -v "$HERE/meta-in-container.sh:/meta-in-container.sh:ro" -v "$PIN:/kmscon-backports.pref:ro" \
 	debian:trixie sh /meta-in-container.sh
+docker run --rm -v "$DEBS:/debs:ro" -v "$HERE/cloud-in-container.sh:/cloud-in-container.sh:ro" \
+	debian:trixie sh /cloud-in-container.sh
 
 # The previous release's attached packages, checked against its SHA256SUMS, kept per tag.
 REL=https://github.com/tetronos/tetron-os/releases

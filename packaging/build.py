@@ -365,8 +365,29 @@ def pin_problems(packages: list[dict]) -> list[str]:
     return bad
 
 
+def for_arch(packages: list[dict], arch: str) -> list[dict]:
+    """The manifest for one architecture. amd64 is as written. For another arch a
+    kind = "deb" package pinned for amd64 is taken from its arm64_url and
+    arm64_sha256_url (same version); one without them is left out (listed on stderr).
+    Packages of arch all and the ones built here are the same for every arch."""
+    if arch == "amd64":
+        return packages
+    out = []
+    for p in packages:
+        if p.get("arch") != "amd64":
+            out.append(p)
+        elif p.get("kind") == "deb" and "arm64_url" in p["source"]:
+            src = {"url": p["source"]["arm64_url"], "sha256_url": p["source"]["arm64_sha256_url"]}
+            out.append({**p, "arch": arch, "source": src})
+        else:
+            print(f"{p['name']}: no {arch} pin, left out", file=sys.stderr)
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--arch", default="amd64", choices=("amd64", "arm64"),
+                    help="architecture to build for; arm64 uses the arm64_url pins")
     ap.add_argument("--only", help="build only this package")
     ap.add_argument("--out", default=str(HERE / "out"))
     ap.add_argument("--list-tests", action="store_true", help="print 'name|smoke command' lines")
@@ -380,7 +401,7 @@ def main() -> None:
     problems = pin_problems(top["package"])
     if problems:
         die("package relations (rules in the packaging/manifest.toml header):\n  " + "\n  ".join(problems))
-    pkgs = [p for p in top["package"] if not a.only or p["name"] == a.only]
+    pkgs = [p for p in for_arch(top["package"], a.arch) if not a.only or p["name"] == a.only]
     if not pkgs:
         die(f"no such package: {a.only}")
     if a.list_debs:
