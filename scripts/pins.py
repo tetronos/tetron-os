@@ -63,7 +63,8 @@ def main() -> int:
                 cache[(org, repo)] = latest(org, repo)
             new = cache[(org, repo)]
             moved = b.replace(f"/v{old}/", f"/v{new}/").replace(f"_{old}-", f"_{new}-")
-            if new and new != old and not exists(re.search(r'(?m)^url = "([^"]+)"', moved).group(1)):
+            urls = re.findall(r'(?m)^(?:arm64_)?url = "([^"]+)"', moved)
+            if new and new != old and not all(exists(u) for u in urls):
                 name = re.search(r'(?m)^name = "([^"]+)"', b).group(1)
                 kept.append(f"{name} {old} (not in {repo} v{new})")
                 out.append(b)

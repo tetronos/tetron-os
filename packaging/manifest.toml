@@ -32,6 +32,8 @@ smoke = "tetron --version"
 [package.source]
 url = "https://github.com/tetronos/tetron/releases/download/v0.16.2/tetron_0.16.2-1_amd64.deb"
 sha256_url = "https://github.com/tetronos/tetron/releases/download/v0.16.2/tetron_0.16.2-1_amd64.deb.sha256"
+arm64_url = "https://github.com/tetronos/tetron/releases/download/v0.16.2/tetron_0.16.2-1_arm64.deb"
+arm64_sha256_url = "https://github.com/tetronos/tetron/releases/download/v0.16.2/tetron_0.16.2-1_arm64.deb.sha256"
 
 [[package]]
 name = "tetron-tui"
@@ -44,6 +46,8 @@ smoke = "tetron-tui --version"
 [package.source]
 url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.8/tetron-tui_0.15.8-1_amd64.deb"
 sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.8/tetron-tui_0.15.8-1_amd64.deb.sha256"
+arm64_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.8/tetron-tui_0.15.8-1_arm64.deb"
+arm64_sha256_url = "https://github.com/tetronos/tetron-tui/releases/download/v0.15.8/tetron-tui_0.15.8-1_arm64.deb.sha256"
 
 [[package]]
 name = "tetron-wm"
@@ -56,6 +60,8 @@ smoke = "tetron-wm --version"
 [package.source]
 url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.50/tetron-wm_0.15.50-1_amd64.deb"
 sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.50/tetron-wm_0.15.50-1_amd64.deb.sha256"
+arm64_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.50/tetron-wm_0.15.50-1_arm64.deb"
+arm64_sha256_url = "https://github.com/tetronos/tetron-wm/releases/download/v0.15.50/tetron-wm_0.15.50-1_arm64.deb.sha256"
 
 [[package]]
 name = "tetron-wm-desktop"
@@ -112,6 +118,8 @@ smoke = "tetron-appstore --version"
 [package.source]
 url = "https://github.com/tetronos/tetron-appstore/releases/download/v0.15.7/tetron-appstore_0.15.7-1_amd64.deb"
 sha256_url = "https://github.com/tetronos/tetron-appstore/releases/download/v0.15.7/tetron-appstore_0.15.7-1_amd64.deb.sha256"
+arm64_url = "https://github.com/tetronos/tetron-appstore/releases/download/v0.15.7/tetron-appstore_0.15.7-1_arm64.deb"
+arm64_sha256_url = "https://github.com/tetronos/tetron-appstore/releases/download/v0.15.7/tetron-appstore_0.15.7-1_arm64.deb.sha256"
 
 [[package]]
 name = "tetron-catalog-data"
@@ -171,6 +179,8 @@ smoke = "tetron-ladybird --version"
 [package.source]
 url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.15/tetron-ladybird_0.15.15-1_amd64.deb"
 sha256_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.15/tetron-ladybird_0.15.15-1_amd64.deb.sha256"
+arm64_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.15/tetron-ladybird_0.15.15-1_arm64.deb"
+arm64_sha256_url = "https://github.com/tetronos/tetron-ladybird/releases/download/v0.15.15/tetron-ladybird_0.15.15-1_arm64.deb.sha256"
 
 [[package]]
 name = "kmscon"
@@ -652,6 +662,55 @@ Installs tetronos-core, tetron-wm-recommended (tetron-wm, the tools its
 features use and the Essentials and Recommended app sets).
 """
 depends = ["tetronos-core (>= 0.15.0-6)", "tetronos-core (<< 0.16)", "tetron-wm-recommended (>= 0.15.6)"]
+
+[[package]]
+name = "tetronos-cloud"
+kind = "local"
+version = "0.15.0"
+revision = "1"
+arch = "all"
+section = "admin"
+description = "TetronOS cloud image: headless tetron mesh VM with tetron-wm on SSH login"
+long_description = """
+The package set of the TetronOS cloud image (AWS, Google Cloud): tetron, tetron-tui
+and tetron-wm, SSH, cloud-init, compressed swap in RAM and earlyoom, and nothing
+for a screen, sound, radios or firmware. Not tetronos-core, which pulls
+NetworkManager, kmscon and the vtium console.
+An interactive SSH login with a terminal starts tetron-wm (reattaching a
+detached session); ssh host cmd, scp and sftp are untouched. Turn it off for
+one user with ~/.config/tetron-wm/no-ssh-autostart, for all users with
+/etc/tetron-wm/no-ssh-autostart. /etc/tetron-wm/config.toml is the small-VM
+profile (2000 scrollback lines, 64 MB scrollback budget, no startup catalog
+fetch). /etc/cloud/cloud.cfg.d/90-tetronos.cfg turns SSH password login off.
+A mesh invite written by cloud-init user-data to /etc/tetron/pending-invite is
+joined by tetronos-firstboot.
+"""
+depends = ["tetron (>= 0.15.3)", "tetron-tui (>= 0.15)", "tetron-wm (>= 0.15.47)",
+           "tetronos-base-config (>= 0.15.0-9)", "tetronos-base-config (<< 0.16)",
+           "tetronos-apt-source (>= 0.15.0-2)", "tetronos-apt-source (<< 0.16)",
+           "tetronos-branding (>= 0.15.0-1)", "tetronos-branding (<< 0.16)",
+           "tetronos-firstboot (>= 0.15.0-7)", "tetronos-firstboot (<< 0.16)",
+           "openssh-server", "sudo", "systemd-zram-generator", "earlyoom", "cloud-init"]
+
+[[package.files]]
+src = "files/tetronos-cloud/tetronos-ssh-wm.sh"
+dst = "etc/profile.d/tetronos-ssh-wm.sh"
+mode = "0644"
+
+[[package.files]]
+src = "files/tetronos-cloud/cloud-banner"
+dst = "usr/libexec/tetronos/cloud-banner"
+mode = "0755"
+
+[[package.files]]
+src = "files/tetronos-cloud/config.toml"
+dst = "etc/tetron-wm/config.toml"
+mode = "0644"
+
+[[package.files]]
+src = "files/tetronos-cloud/90-tetronos.cfg"
+dst = "etc/cloud/cloud.cfg.d/90-tetronos.cfg"
+mode = "0644"
 
 [[package]]
 name = "tetronos-live-config"

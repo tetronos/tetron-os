@@ -1,0 +1,7 @@
+# TetronOS cloud image profile: system-wide tetron-wm defaults for small headless VMs.
+# A user config.toml overrides every key here.
+scrollback = 2000
+scrollback_total_mb = 64
+catalog_auto_update = false
+fullscreen = false
+desktop_icons = "cells"
