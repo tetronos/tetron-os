@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Boot the TetronOS cloud image in QEMU with a NoCloud seed and assert what the plan (phase 3) says.
 
-Usage: tests/cloud-image.py IMAGE.qcow2 [--mem 896] [--smp 1] [--disk 6G] [--invite FILE] [--keep] [--stay]
+Usage: tests/cloud-image.py IMAGE.qcow2 [--arch arm64] [--mem 896] [--smp 1] [--disk 6G] [--invite FILE] [--keep] [--stay]
   IMAGE   the qcow2 from `make cloud` (never changed: a throwaway overlay is booted)
   --invite FILE  a real mesh invite for the join check (a mesh action: the caller decides);
                  without it a fake invite checks that the file is consumed and the shell stays reachable
-Boots UEFI (OVMF) like the clouds. Needs kvm, qemu, xorriso, ssh. Work dir: DO-NOT-COMMIT/work/cloud-image/<stamp>.
+Boots UEFI (OVMF, or AAVMF for arm64) like the clouds. Needs kvm, qemu, xorriso, ssh.
+--arch arm64 on an x86 host runs under emulation: slow, with every wait six times longer. Work dir: DO-NOT-COMMIT/work/cloud-image/<stamp>.
 Exit 0 when every check passes. Output is the log: PASS/FAIL lines and the memory numbers."""
 import argparse, fcntl, os, pty, struct, termios, re, select, shutil, signal, socket, subprocess, sys, tempfile, time
 
@@ -14,6 +15,7 @@ ap.add_argument("image", nargs="?"); ap.add_argument("--mem", default="896"); ap
 ap.add_argument("--disk", default="6G"); ap.add_argument("--invite"); ap.add_argument("--keep", action="store_true")
 ap.add_argument("--host", help="test an existing VM at this address (no QEMU): needs --key and --hostname")
 ap.add_argument("--key"); ap.add_argument("--hostname")
+ap.add_argument("--arch", default="amd64", choices=("amd64", "arm64"))
 ap.add_argument("--stay", action="store_true", help="leave the VM running at the end and print how to log in")
 a = ap.parse_args()
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -21,6 +23,10 @@ stamp = time.strftime("%Y%m%d-%H%M%S")
 w = f"{root}/DO-NOT-COMMIT/work/cloud-image/{stamp}"; os.makedirs(w)
 HOST = a.hostname or "cloudtest"; USER = "tester"; ADDR = a.host or "127.0.0.1"; ISO_ID = f"i-test-{stamp}"
 fails = []
+EMU = a.arch != {"x86_64": "amd64", "aarch64": "arm64"}.get(os.uname().machine) and not a.host
+SLOW = 6 if EMU else 1
+CODE, VARS = (("/usr/share/AAVMF/AAVMF_CODE.fd", "/usr/share/AAVMF/AAVMF_VARS.fd") if a.arch == "arm64" else
+              ("/usr/share/OVMF/OVMF_CODE_4M.fd", "/usr/share/OVMF/OVMF_VARS_4M.fd"))
 
 def check(name, ok, out=""):
     print(("PASS " if ok else "FAIL ") + name, flush=True)
@@ -54,12 +60,15 @@ else:
                     f"{w}/user-data", f"{w}/meta-data"], check=True)
     subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", os.path.abspath(a.image),
                     f"{w}/disk.qcow2", a.disk], check=True)
-    shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.fd", f"{w}/vars.fd")
+    shutil.copy(VARS, f"{w}/vars.fd")
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
 
 def boot():
-    return subprocess.Popen(["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", a.mem, "-smp", a.smp,
-        "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
+    cpu = ["-accel", "tcg", "-cpu", "max,pauth-impdef=on"] if EMU else ["-enable-kvm", "-cpu", "host"]
+    if a.arch == "arm64": cpu = ["qemu-system-aarch64", "-machine", "virt", *cpu]
+    else: cpu = ["qemu-system-x86_64", *cpu]
+    return subprocess.Popen([*cpu, "-m", a.mem, "-smp", a.smp,
+        "-drive", f"if=pflash,format=raw,readonly=on,file={CODE}",
         "-drive", f"if=pflash,format=raw,file={w}/vars.fd",
         "-drive", f"file={w}/disk.qcow2,if=virtio,format=qcow2",
         "-drive", f"file={w}/seed.iso,if=virtio,format=raw,readonly=on",
@@ -67,14 +76,14 @@ def boot():
         "-display", "none", "-serial", f"file:{w}/console.log"])
 
 SSH = ["ssh", "-i", KEY, "-p", str(port), "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
-       "-o", "LogLevel=ERROR", "-o", "ConnectTimeout=5", "-o", "IdentitiesOnly=yes"]
+       "-o", "LogLevel=ERROR", "-o", f"ConnectTimeout={5 * SLOW}", "-o", "IdentitiesOnly=yes"]
 
 def ssh(cmd, timeout=60, user=USER):
-    r = subprocess.run(SSH + ["-o", "BatchMode=yes", f"{user}@{ADDR}", cmd], capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(SSH + ["-o", "BatchMode=yes", f"{user}@{ADDR}", cmd], capture_output=True, text=True, timeout=timeout * SLOW)
     return r.returncode, r.stdout + r.stderr
 
 def wait_ssh(timeout=240):
-    end = time.time() + timeout
+    end = time.time() + timeout * SLOW
     while time.time() < end:
         try:
             rc, out = ssh("true", 15)
@@ -92,7 +101,7 @@ class Tty:
             os.execvp("ssh", SSH + ["-tt", *extra, f"{USER}@{ADDR}"])
         self.buf = ""
     def read(self, secs):
-        end = time.time() + secs
+        end = time.time() + secs * SLOW
         while time.time() < end:
             r, _, _ = select.select([self.fd], [], [], 0.3)
             if r:
@@ -117,7 +126,7 @@ try:
     rc, out = ssh("hostname"); check("hostname equals the metadata hostname", out.strip() == HOST, out)
     rc, out = ssh("systemctl is-active tetron.service; systemctl show -p Result,ExecMainStatus tetronos-firstboot.service; ls /var/lib/tetronos/")
     check("tetron daemon is active", out.startswith("active"), out)
-    for _ in range(40):
+    for _ in range(40 * SLOW):
         rc, out = ssh("systemctl is-active tetronos-firstboot.service; systemctl show -p Result tetronos-firstboot.service")
         if "activating" not in out: break
         time.sleep(3)
@@ -145,7 +154,7 @@ try:
     rc, out = ssh("pgrep -u tester -f 'tetron-wm.*--daemon' -c"); check("exactly one tetron-wm daemon", out.strip() == "1", out)
     t2.drop()
     # no tty: untouched
-    t0 = time.time(); rc, out = ssh("echo plain"); check("ssh host cmd is untouched (no tty)", out == "plain\n" and time.time() - t0 < 5, out)
+    t0 = time.time(); rc, out = ssh("echo plain"); check("ssh host cmd is untouched (no tty)", out == "plain\n" and time.time() - t0 < 5 * SLOW, out)
     open(f"{w}/payload", "w").write("scp-ok\n")
     r = subprocess.run(["scp", "-i", KEY, "-P", str(port), "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
         "-o", "LogLevel=ERROR", f"{w}/payload", f"{USER}@{ADDR}:/tmp/payload"], capture_output=True, text=True)
@@ -167,7 +176,7 @@ try:
 
     # second boot
     ssh("sudo systemctl reboot >/dev/null 2>&1 || true")
-    time.sleep(15)
+    time.sleep(15 * SLOW)
     check("reboots and SSH works again", wait_ssh(), "" if a.host else open(f"{w}/console.log", errors="replace").read()[-400:])
     rc, out = ssh("hostname; sudo journalctl -u tetronos-firstboot -b --no-pager | grep -c 'Starting'; cloud-init status 2>&1 | head -2; sudo test -e /var/lib/tetronos/firstboot.done && echo stamp")
     check("second boot: same hostname, firstboot does not run again, stamp present",
@@ -181,7 +190,7 @@ finally:
     elif q is not None and q.poll() is None:
         try: ssh("sudo systemctl poweroff >/dev/null 2>&1 || true", 10)
         except Exception: pass
-        try: q.wait(timeout=30)
+        try: q.wait(timeout=30 * SLOW)
         except subprocess.TimeoutExpired: q.kill(); q.wait()
     if not a.keep:
         for f in ("disk.qcow2", "vars.fd"): os.path.exists(f"{w}/{f}") and os.remove(f"{w}/{f}")
