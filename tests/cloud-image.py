@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot the TetronOS cloud image in QEMU with a NoCloud seed and assert what the plan (phase 3) says.
 
-Usage: tests/cloud-image.py IMAGE.qcow2 [--mem 896] [--smp 1] [--disk 6G] [--invite FILE] [--keep]
+Usage: tests/cloud-image.py IMAGE.qcow2 [--mem 896] [--smp 1] [--disk 6G] [--invite FILE] [--keep] [--stay]
   IMAGE   the qcow2 from `make cloud` (never changed: a throwaway overlay is booted)
   --invite FILE  a real mesh invite for the join check (a mesh action: the caller decides);
                  without it a fake invite checks that the file is consumed and the shell stays reachable
@@ -12,6 +12,7 @@ import argparse, fcntl, os, pty, struct, termios, re, select, shutil, signal, so
 ap = argparse.ArgumentParser()
 ap.add_argument("image"); ap.add_argument("--mem", default="896"); ap.add_argument("--smp", default="1")
 ap.add_argument("--disk", default="6G"); ap.add_argument("--invite"); ap.add_argument("--keep", action="store_true")
+ap.add_argument("--stay", action="store_true", help="leave the VM running at the end and print how to log in")
 a = ap.parse_args()
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -167,7 +168,11 @@ try:
           out.startswith(HOST) and "\n0\n" in out and "stamp" in out, out)
     rc, out = ssh("sudo journalctl -k --no-pager | grep -ci 'out of memory\\|oom'"); check("no OOM after the second boot", out.strip() == "0", out)
 finally:
-    if q.poll() is None:
+    if a.stay:
+        print(f"VM left running (pid {q.pid}). Login: ssh -i {w}/key -p {port} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null {USER}@127.0.0.1", flush=True)
+        print(f"Stop it: kill {q.pid}", flush=True)
+        a.keep = True
+    elif q.poll() is None:
         try: ssh("sudo systemctl poweroff >/dev/null 2>&1 || true", 10)
         except Exception: pass
         try: q.wait(timeout=30)
