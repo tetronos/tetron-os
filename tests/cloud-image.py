@@ -10,7 +10,7 @@ Exit 0 when every check passes. Output is the log: PASS/FAIL lines and the memor
 import argparse, fcntl, os, pty, struct, termios, re, select, shutil, signal, socket, subprocess, sys, tempfile, time
 
 ap = argparse.ArgumentParser()
-ap.add_argument("image"); ap.add_argument("--mem", default="896"); ap.add_argument("--smp", default="1")
+ap.add_argument("image", nargs="?"); ap.add_argument("--mem", default="896"); ap.add_argument("--smp", default="1")
 ap.add_argument("--disk", default="6G"); ap.add_argument("--invite"); ap.add_argument("--keep", action="store_true")
 ap.add_argument("--host", help="test an existing VM at this address (no QEMU): needs --key and --hostname")
 ap.add_argument("--key"); ap.add_argument("--hostname")
