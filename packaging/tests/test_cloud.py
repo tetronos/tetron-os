@@ -19,7 +19,9 @@ import build  # noqa: E402
 
 FILES = ROOT / "files" / "tetronos-cloud"
 BLOCK = FILES / "tetronos-ssh-wm.sh"
-STUB = '#!/bin/sh\necho "wm $*" >> "$STUB_LOG"\n[ "$1" = attach ] && exit "${STUB_ATTACH_EXIT:-0}"\nexit 0\n'
+# ls prints a session row only when STUB_SESSION is set, like the real tetron-wm; attach with no
+# daemon exits 0 as the real one does (it prints an error).
+STUB = '#!/bin/sh\necho "wm $*" >> "$STUB_LOG"\nif [ "$1" = ls ]; then\n  echo "SESSION STATE WINDOWS"\n  if [ -n "$STUB_SESSION" ]; then echo "default detached 2"; else echo "(no sessions)"; fi\nfi\nexit 0\n'
 
 
 def login(tty=True, env=None, files=(), shell="bash", ssh=True):
@@ -64,13 +66,13 @@ class SshBlock(unittest.TestCase):
             self.assertEqual(subprocess.run([sh, "-n", str(BLOCK)]).returncode, 0)
 
     def test_interactive_ssh_attaches_with_takeover(self):
-        log, made = login()
-        self.assertEqual(log, ["wm attach -d"])
+        log, made = login(env={"STUB_SESSION": "1"})
+        self.assertEqual(log, ["wm ls", "wm attach -d"])
         self.assertEqual(made, ["ssh-hint-shown"])
 
-    def test_starts_daemon_when_attach_fails(self):
-        log, _ = login(env={"STUB_ATTACH_EXIT": "1"})
-        self.assertEqual(log, ["wm attach -d", "wm "])
+    def test_starts_daemon_when_there_is_no_session(self):
+        log, _ = login()
+        self.assertEqual(log, ["wm ls", "wm "])
 
     def test_no_terminal_no_start(self):
         self.assertEqual(login(tty=False)[0], [])

@@ -3,8 +3,8 @@
 # - only an interactive ssh login with a terminal on stdin and stdout (ssh host cmd, scp,
 #   sftp, rsync and Ansible never see it);
 # - not nested (TETRON_WM_ACTIVE);
-# - a detached session is reattached, one held by a dead connection is taken over (attach -d);
-#   with no daemon, tetron-wm starts one;
+# - an existing session is reattached, one held by a dead connection is taken over (attach -d);
+#   with no session, tetron-wm starts the daemon and a session;
 # - no exec: detach or quit returns to a plain shell, so a broken desktop never locks you out.
 # Off: touch ~/.config/tetron-wm/no-ssh-autostart (one user), touch /etc/tetron-wm/no-ssh-autostart
 # (all users), or ssh -t host bash for one plain shell.
@@ -21,7 +21,8 @@ tetronos_ssh_wm() {
 		echo "tetron-wm: Ctrl+Space q detaches. touch ~/.config/tetron-wm/no-ssh-autostart turns this off."
 		mkdir -p "$cfg" 2>/dev/null && : > "$cfg/ssh-hint-shown"
 	fi
-	tetron-wm attach -d 2>/dev/null || tetron-wm
+	# attach -d with no daemon prints an error and exits 0, so ask for the session first.
+	if tetron-wm ls 2>/dev/null | grep -q '^default[[:space:]]'; then tetron-wm attach -d; else tetron-wm; fi
 }
 tetronos_ssh_wm
 unset -f tetronos_ssh_wm 2>/dev/null || true
