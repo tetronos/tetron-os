@@ -3,7 +3,8 @@
 # grow it, install tetronos-cloud from locally built debs in a chroot, seal it,
 # write disk.raw in a .raw.tar.gz (Google Cloud, AWS), a .qcow2, the package list and SHA256SUMS.
 # Usage: make cloud [ARCH=amd64] [VERSION=...]     (needs sudo, qemu-img, sgdisk, apt-ftparchive)
-# The build runs on a host of the same architecture (no emulation).
+# The build runs on a host of the same architecture. EMULATE=1 builds another one
+# through qemu-user (binfmt_misc, qemu-user-static): much slower.
 # Outputs go to OUTDIR (default DO-NOT-COMMIT/cloud-images). A file that exists is moved to
 # OUTDIR/archive with a time stamp, never overwritten. Work files live under build/cloud.
 set -eu
@@ -17,7 +18,7 @@ case "$ARCH" in
 	arm64) BASE_SHA512=ecb250c842fa90a6053f0c7c6967e114337b49cd293d5cca2bf2ae2944de706b18d7f2f32f7b8ed54fb73357c14609c8dea4314f5a0c79b5cf6835bcf72a4911 ;;
 	*) echo "unknown ARCH: $ARCH" >&2; exit 1 ;;
 esac
-[ "$ARCH" = "$(dpkg --print-architecture)" ] || { echo "ARCH=$ARCH needs a $ARCH host (no emulation); this host is $(dpkg --print-architecture)" >&2; exit 1; }
+[ "$ARCH" = "$(dpkg --print-architecture)" ] || [ -n "${EMULATE:-}" ] || { echo "ARCH=$ARCH needs a $ARCH host (or EMULATE=1); this host is $(dpkg --print-architecture)" >&2; exit 1; }
 DISK_GB="${DISK_GB:-4}"
 WORK="${WORKROOT:-$ROOT/build/cloud}/$ARCH"
 OUTDIR="${OUTDIR:-$ROOT/DO-NOT-COMMIT/cloud-images}"
