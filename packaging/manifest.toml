@@ -667,7 +667,7 @@ depends = ["tetronos-core (>= 0.15.0-6)", "tetronos-core (<< 0.16)", "tetron-wm-
 name = "tetronos-cloud"
 kind = "local"
 version = "0.15.0"
-revision = "1"
+revision = "2"
 arch = "all"
 section = "admin"
 description = "TetronOS cloud image: headless tetron mesh VM with tetron-wm on SSH login"
