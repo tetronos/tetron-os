@@ -12,12 +12,14 @@ import argparse, fcntl, os, pty, struct, termios, re, select, shutil, signal, so
 ap = argparse.ArgumentParser()
 ap.add_argument("image"); ap.add_argument("--mem", default="896"); ap.add_argument("--smp", default="1")
 ap.add_argument("--disk", default="6G"); ap.add_argument("--invite"); ap.add_argument("--keep", action="store_true")
+ap.add_argument("--host", help="test an existing VM at this address (no QEMU): needs --key and --hostname")
+ap.add_argument("--key"); ap.add_argument("--hostname")
 ap.add_argument("--stay", action="store_true", help="leave the VM running at the end and print how to log in")
 a = ap.parse_args()
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 stamp = time.strftime("%Y%m%d-%H%M%S")
 w = f"{root}/DO-NOT-COMMIT/work/cloud-image/{stamp}"; os.makedirs(w)
-HOST = "cloudtest"; USER = "tester"; ISO_ID = f"i-test-{stamp}"
+HOST = a.hostname or "cloudtest"; USER = "tester"; ADDR = a.host or "127.0.0.1"; ISO_ID = f"i-test-{stamp}"
 fails = []
 
 def check(name, ok, out=""):
@@ -27,29 +29,33 @@ def check(name, ok, out=""):
         if out: print("     " + out.strip()[-700:].replace("\n", "\n     "), flush=True)
 
 # --- seed
-subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", f"{w}/key"], check=True)
-pub = open(f"{w}/key.pub").read().strip()
-invite = open(a.invite).read().strip() if a.invite else "FAKE-INVITE-NOT-A-REAL-KEY"
-open(f"{w}/user-data", "w").write(f"""#cloud-config
-users:
-  - name: {USER}
-    sudo: ALL=(ALL) NOPASSWD:ALL
-    shell: /bin/bash
-    ssh_authorized_keys:
-      - {pub}
-write_files:
-  - path: /etc/tetron/pending-invite
-    permissions: '0600'
-    content: |
-      {invite}
-""")
-open(f"{w}/meta-data", "w").write(f"instance-id: {ISO_ID}\nlocal-hostname: {HOST}\n")
-subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-o", f"{w}/seed.iso", "-V", "cidata", "-J", "-r",
-                f"{w}/user-data", f"{w}/meta-data"], check=True)
-subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", os.path.abspath(a.image),
-                f"{w}/disk.qcow2", a.disk], check=True)
-shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.fd", f"{w}/vars.fd")
-s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+if a.host:
+    KEY, port = a.key, 22
+else:
+    KEY = f"{w}/key"
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", f"{w}/key"], check=True)
+    pub = open(f"{w}/key.pub").read().strip()
+    invite = open(a.invite).read().strip() if a.invite else "FAKE-INVITE-NOT-A-REAL-KEY"
+    open(f"{w}/user-data", "w").write(f"""#cloud-config
+    users:
+      - name: {USER}
+        sudo: ALL=(ALL) NOPASSWD:ALL
+        shell: /bin/bash
+        ssh_authorized_keys:
+          - {pub}
+    write_files:
+      - path: /etc/tetron/pending-invite
+        permissions: '0600'
+        content: |
+          {invite}
+    """)
+    open(f"{w}/meta-data", "w").write(f"instance-id: {ISO_ID}\nlocal-hostname: {HOST}\n")
+    subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-o", f"{w}/seed.iso", "-V", "cidata", "-J", "-r",
+                    f"{w}/user-data", f"{w}/meta-data"], check=True)
+    subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", os.path.abspath(a.image),
+                    f"{w}/disk.qcow2", a.disk], check=True)
+    shutil.copy("/usr/share/OVMF/OVMF_VARS_4M.fd", f"{w}/vars.fd")
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
 
 def boot():
     return subprocess.Popen(["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-m", a.mem, "-smp", a.smp,
@@ -60,11 +66,11 @@ def boot():
         "-nic", f"user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:{port}-:22",
         "-display", "none", "-serial", f"file:{w}/console.log"])
 
-SSH = ["ssh", "-i", f"{w}/key", "-p", str(port), "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+SSH = ["ssh", "-i", KEY, "-p", str(port), "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
        "-o", "LogLevel=ERROR", "-o", "ConnectTimeout=5", "-o", "IdentitiesOnly=yes"]
 
 def ssh(cmd, timeout=60, user=USER):
-    r = subprocess.run(SSH + ["-o", "BatchMode=yes", f"{user}@127.0.0.1", cmd], capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(SSH + ["-o", "BatchMode=yes", f"{user}@{ADDR}", cmd], capture_output=True, text=True, timeout=timeout)
     return r.returncode, r.stdout + r.stderr
 
 def wait_ssh(timeout=240):
@@ -83,7 +89,7 @@ class Tty:
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))  # a real terminal has a size
-            os.execvp("ssh", SSH + ["-tt", *extra, f"{USER}@127.0.0.1"])
+            os.execvp("ssh", SSH + ["-tt", *extra, f"{USER}@{ADDR}"])
         self.buf = ""
     def read(self, secs):
         end = time.time() + secs
@@ -98,13 +104,13 @@ class Tty:
     def drop(self):  # a dropped link: the client dies, the server side may linger
         os.kill(self.pid, signal.SIGKILL); os.waitpid(self.pid, 0)
 
-q = boot()
+q = None if a.host else boot()
 try:
     up = wait_ssh()
-    check("boots and SSH key login works as the cloud-init user", up, open(f"{w}/console.log", errors="replace").read()[-600:])
+    check("boots and SSH key login works as the cloud-init user", up, "" if a.host else open(f"{w}/console.log", errors="replace").read()[-600:])
     if not up: raise SystemExit(1)
     rc, out = subprocess.run(SSH + ["-o", "PreferredAuthentications=password", "-o", "PubkeyAuthentication=no",
-        "-o", "BatchMode=yes", f"{USER}@127.0.0.1", "true"], capture_output=True, text=True).returncode, ""
+        "-o", "BatchMode=yes", f"{USER}@{ADDR}", "true"], capture_output=True, text=True).returncode, ""
     check("SSH password login is refused", rc != 0)
     rc, out = ssh("df -B1 --output=size / | tail -1"); size = int(out.split()[0]) if rc == 0 else 0
     check("root disk grew to the seed disk size (> 5 GB)", size > 5 * 10**9, out)
@@ -120,7 +126,7 @@ try:
     check("the invite file was consumed (deleted)", "gone" in out, out)
     rc, out = ssh("tetron status 2>&1")
     check("the user is the tetron operator (tetron status without sudo)", rc == 0 and "tetron" in out, out)
-    if a.invite:
+    if a.invite or a.host:
         check("real invite: joined a mesh", re.search(r"^\s*network \S+", out, re.M) is not None, out)
     else:
         rc, out2 = ssh("sudo journalctl -u tetronos-firstboot -b --no-pager | tail -5")
@@ -141,8 +147,8 @@ try:
     # no tty: untouched
     t0 = time.time(); rc, out = ssh("echo plain"); check("ssh host cmd is untouched (no tty)", out == "plain\n" and time.time() - t0 < 5, out)
     open(f"{w}/payload", "w").write("scp-ok\n")
-    r = subprocess.run(["scp", "-i", f"{w}/key", "-P", str(port), "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
-        "-o", "LogLevel=ERROR", f"{w}/payload", f"{USER}@127.0.0.1:/tmp/payload"], capture_output=True, text=True)
+    r = subprocess.run(["scp", "-i", KEY, "-P", str(port), "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+        "-o", "LogLevel=ERROR", f"{w}/payload", f"{USER}@{ADDR}:/tmp/payload"], capture_output=True, text=True)
     rc, out = ssh("cat /tmp/payload"); check("scp is untouched", r.returncode == 0 and out == "scp-ok\n", r.stderr + out)
     # off switch
     ssh("tetron-wm kill >/dev/null 2>&1; sleep 2; mkdir -p ~/.config/tetron-wm && touch ~/.config/tetron-wm/no-ssh-autostart")
@@ -162,17 +168,17 @@ try:
     # second boot
     ssh("sudo systemctl reboot >/dev/null 2>&1 || true")
     time.sleep(15)
-    check("reboots and SSH works again", wait_ssh(), open(f"{w}/console.log", errors="replace").read()[-400:])
+    check("reboots and SSH works again", wait_ssh(), "" if a.host else open(f"{w}/console.log", errors="replace").read()[-400:])
     rc, out = ssh("hostname; sudo journalctl -u tetronos-firstboot -b --no-pager | grep -c 'Starting'; cloud-init status 2>&1 | head -2; sudo test -e /var/lib/tetronos/firstboot.done && echo stamp")
     check("second boot: same hostname, firstboot does not run again, stamp present",
           out.startswith(HOST) and "\n0\n" in out and "stamp" in out, out)
     rc, out = ssh("sudo journalctl -k --no-pager | grep -ci 'out of memory\\|oom'"); check("no OOM after the second boot", out.strip() == "0", out)
 finally:
-    if a.stay:
+    if a.stay and q is not None:
         print(f"VM left running (pid {q.pid}). Login: ssh -i {w}/key -p {port} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null {USER}@127.0.0.1", flush=True)
         print(f"Stop it: kill {q.pid}", flush=True)
         a.keep = True
-    elif q.poll() is None:
+    elif q is not None and q.poll() is None:
         try: ssh("sudo systemctl poweroff >/dev/null 2>&1 || true", 10)
         except Exception: pass
         try: q.wait(timeout=30)
