@@ -1,0 +1,12 @@
+# TetronOS live system: the installer as an icon on the desktop and in the launcher.
+# Part of tetronos-live-config, which the installer removes from the installed system.
+[[desktop_pins]]
+name = "Install TetronOS"
+command = "/usr/sbin/tetronos-install-tui"
+root = true
+
+[[launcher]]
+name = "Install TetronOS"
+command = "/usr/sbin/tetronos-install-tui"
+root = true
+category = "System"
