@@ -43,7 +43,7 @@ while True:
 
 # Enter picks the default entry at once. NOKEY=1 presses nothing, which tests
 # that the boot menu starts the default entry by itself after its timeout.
-# INSTALL=1 picks the entry "Install TetronOS" (grub: hotkey i; syslinux: Down, Enter);
+# INSTALL=1 picks the entry "Install TetronOS" (grub: hotkey i; syslinux: Down twice, Enter);
 # the screenshot then shows the installer TUI on tty1.
 if [ -n "${INSTALL:-}" ]; then
 	sleep 8
@@ -51,6 +51,9 @@ if [ -n "${INSTALL:-}" ]; then
 		qmp '{"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "i"}]}}' >/dev/null || true
 	else
 		qmp '{"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "down"}]}}' >/dev/null || true
+		sleep 1
+		qmp '{"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "down"}]}}' >/dev/null || true
+		sleep 1
 		qmp '{"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": "ret"}]}}' >/dev/null || true
 	fi
 elif [ -z "${NOKEY:-}" ]; then
@@ -63,6 +66,10 @@ while [ $t -lt "$TIMEOUT" ]; do
 	if grep -aq '^tetronos login:' "$LOG" 2>/dev/null; then ok=0; break; fi
 	sleep 5; t=$((t + 5))
 done
+# The install entry must really have been taken, not another one of the menu.
+if [ $ok = 0 ] && [ -n "${INSTALL:-}" ] && ! grep -aq 'Command line:.*tetronos\.install' "$LOG"; then
+	echo "the kernel line has no tetronos.install: another menu entry was started"; ok=1
+fi
 # Give kmscon and tetron-wm time to draw before the screenshot.
 [ $ok = 0 ] && sleep 20
 qmp "{\"execute\": \"screendump\", \"arguments\": {\"filename\": \"$PNG\", \"format\": \"png\"}}" >/dev/null || true
@@ -70,5 +77,6 @@ qmp '{"execute": "quit"}' >/dev/null 2>&1 || true
 wait $QEMU_PID 2>/dev/null || true
 
 if [ $ok = 0 ]; then echo "PASS $FW: serial login prompt after ${t}s; screenshot $PNG"
+elif grep -aq '^tetronos login:' "$LOG" 2>/dev/null; then echo "FAIL $FW: not the installer; see $LOG and $PNG"
 else echo "FAIL $FW: no tetronos login prompt on serial within ${TIMEOUT}s; see $LOG and $PNG"; fi
 exit $ok
