@@ -1,13 +1,17 @@
 #!/bin/sh
 # TetronOS first boot: make the primary user the tetron operator, then join
 # with a pending invite if one was left in /etc/tetron/pending-invite. The
-# invite is never printed; the file is deleted whatever the result.
+# invite is never printed; the file is deleted whatever the result, but only after
+# several tries: on a machine installed remotely a single lost packet must not
+# cost the only way in.
 # The paths and the wait are overridable so the script can be tested without root.
 invite=${TETRONOS_INVITE:-/etc/tetron/pending-invite}
 stamp=${TETRONOS_STAMP:-/var/lib/tetronos/firstboot.done}
 passwd=${TETRONOS_PASSWD:-/etc/passwd}
 route=${TETRONOS_ROUTE_FILE:-/proc/net/route}
 net_wait=${TETRONOS_NET_WAIT:-60}
+join_time=${TETRONOS_JOIN_TIME:-240}	# seconds in which a failed join is tried again
+join_pause=${TETRONOS_JOIN_PAUSE:-5}	# first pause, doubled each time up to 60 s
 
 # Network-agnostic wait: a default route exists (NetworkManager, systemd-networkd,
 # cloud-init netplan and ifupdown all set one). Needs no NetworkManager.
@@ -20,8 +24,6 @@ wait_net() {
 		sleep 1
 	done
 }
-
-mkdir -p "${stamp%/*}" && : > "$stamp"
 
 i=0
 until tetron status >/dev/null 2>&1; do
@@ -50,12 +52,22 @@ fi
 
 if [ -f "$invite" ]; then
 	wait_net || echo "join: network not up after $net_wait s, trying anyway"
-	if tetron join --invite-file "$invite" >/dev/null 2>&1; then
-		echo "join: ok"
-	else
-		echo "join: failed (exit $?)"
-	fi
+	begin=$(date +%s); try=1
+	while :; do
+		tetron join --invite-file "$invite" >/dev/null 2>&1 && { echo "join: ok (try $try)"; break; }
+		code=$?
+		# The time is checked with the pause included, so the unit timeout is never reached.
+		if [ $(($(date +%s) - begin + join_pause)) -gt "$join_time" ]; then
+			echo "join: failed (exit $code, $try tries)"
+			break
+		fi
+		sleep "$join_pause"
+		try=$((try + 1)); join_pause=$((join_pause * 2)); [ "$join_pause" -le 60 ] || join_pause=60
+	done
 	rm -f "$invite"
 	echo "join: pending invite deleted"
 fi
+
+# At the end: after a power loss in the middle the next start does all of it again.
+mkdir -p "${stamp%/*}" && : > "$stamp"
 exit 0

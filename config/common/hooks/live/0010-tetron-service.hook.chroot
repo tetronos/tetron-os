@@ -8,3 +8,6 @@ set -e
 systemctl enable tetron.service tetronos-firstboot.service tetronos-live-leave.service tetronos-live-ssh-password.path
 # tetronos-install-tui.service runs only with tetronos.install on the kernel line (boot menu Install entry)
 systemctl enable tetronos-install-tui.service
+# The unattended install runs only with tetronos.unattended on the kernel line, which only a small boot ISO of
+# tetron-netboot has. Older tetronos-install packages do not have the unit.
+if [ -e /usr/lib/systemd/system/tetronos-install-unattended.service ]; then systemctl enable tetronos-install-unattended.service; fi
