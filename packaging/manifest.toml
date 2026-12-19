@@ -716,13 +716,14 @@ mode = "0644"
 name = "tetronos-live-config"
 kind = "local"
 version = "0.15.0"
-revision = "10"
+revision = "11"
 arch = "all"
 section = "admin"
 description = "TetronOS live medium: vtium console with autologin to tetron-wm"
 long_description = """
 Autologin of the live user tetronos on the vtium console, and on kmscon
-when it takes over as the fallback (the console and the tetron-wm start come
+when it takes over as the fallback, and the installer as an icon on the
+desktop and in the launcher (the console and the tetron-wm start come
 from tetronos-console, which an installed system keeps). Installed only on
 the TetronOS live ISO; the live user and its sudo rights come from
 live-config.
@@ -738,6 +739,11 @@ mode = "0644"
 [[package.files]]
 src = "files/tetronos-live-config/kmsconvt-autologin.conf"
 dst = "usr/lib/systemd/system/kmsconvt@tty3.service.d/tetronos-autologin.conf"
+mode = "0644"
+
+[[package.files]]
+src = "files/tetronos-live-config/tetron-wm.toml"
+dst = "etc/tetron-wm/config.toml"
 mode = "0644"
 
 [[package.files]]

@@ -431,7 +431,9 @@ class TetronosLiveConfig(Requirement):
     drop-ins in /usr/lib/systemd/system that add agetty autologin of the live
     user tetronos on top of the console of tetronos-console (vtium through
     its --login option, which overrides vtium.conf's login key for tty3
-    alone; kmscon for the fallback; tty3 since 0.15.0-9, TetronosConsoleLayout), tetronos-live-leave and
+    alone; kmscon for the fallback; tty3 since 0.15.0-9, TetronosConsoleLayout), /etc/tetron-wm/config.toml
+    with the installer as a desktop icon and launcher entry (since 0.15.0-11; the
+    installer purges this package, so an installed system has neither), tetronos-live-leave and
     the live ssh password units. The live user tetronos and its passwordless
     sudo come from live-config (username=tetronos on the kernel command
     line). Its password is tetronos, the default login every TetronOS flavor
