@@ -12,7 +12,8 @@ ConditionPathExists=!/var/lib/tetronos/firstboot.done
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/tetronos/firstboot
-TimeoutStartSec=300
+# Waits for the daemon (60 s), the operator (60 s), the network (60 s) and the join (240 s, one try can hang a little).
+TimeoutStartSec=600
 
 [Install]
 WantedBy=multi-user.target

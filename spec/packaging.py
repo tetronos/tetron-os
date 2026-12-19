@@ -40,7 +40,7 @@ class TetronFirstBootOperator(Requirement):
     """tetronos-firstboot ships tetronos-firstboot.service (Type=oneshot) and
     /usr/libexec/tetronos/firstboot. The unit runs after tetron.service and
     live-config.service, once per system: it creates the stamp
-    /var/lib/tetronos/firstboot.done and does not run while the stamp
+    /var/lib/tetronos/firstboot.done at its end and does not run while the stamp
     exists (on the live ISO the stamp lives in RAM, so it runs every live
     boot). The script waits up to 60 s for the tetron daemon to answer,
     then makes the primary user (the first /etc/passwd entry with a uid
@@ -54,7 +54,9 @@ class TetronFirstBootOperator(Requirement):
     dropped in by hand), it waits up to 60 s for a default route
     (read from /proc/net/route, so it needs neither NetworkManager nor any
     other network manager: cloud images use systemd-networkd), runs `tetron join --invite-file /etc/tetron/pending-invite`
-    and deletes the file whatever the result. The invite never appears in
+    again and again for up to 240 s (pauses of 5 s, doubled up to 60 s) until it
+    works, and then deletes the file whatever the result. The stamp is written
+    last, so a first boot that was cut off runs again at the next start. The invite never appears in
     argv, the journal or a log; only the step names and outcomes are logged.
     Packages never enable units: the image enables it (live hook), the
     installer enables it on the target. Since 0.15.0-6 the package does not

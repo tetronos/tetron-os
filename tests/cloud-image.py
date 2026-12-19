@@ -126,7 +126,7 @@ try:
     rc, out = ssh("hostname"); check("hostname equals the metadata hostname", out.strip() == HOST, out)
     rc, out = ssh("systemctl is-active tetron.service; systemctl show -p Result,ExecMainStatus tetronos-firstboot.service; ls /var/lib/tetronos/")
     check("tetron daemon is active", out.startswith("active"), out)
-    for _ in range(40 * SLOW):
+    for _ in range(120 * SLOW):  # a fake invite is tried for 240 s
         rc, out = ssh("systemctl is-active tetronos-firstboot.service; systemctl show -p Result tetronos-firstboot.service")
         if "activating" not in out: break
         time.sleep(3)

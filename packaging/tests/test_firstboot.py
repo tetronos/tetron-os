@@ -24,13 +24,15 @@ echo "$@" >> "$STUB_LOG"
 case "$1" in
   status) exit 0 ;;
   set-operator) exit 0 ;;
-  join) cp "$3" "$STUB_JOIN_FILE"; exit "${STUB_JOIN_EXIT:-0}" ;;
+  join) cp "$3" "$STUB_JOIN_FILE"; echo x >> "$STUB_JOIN_FILE.tries"
+    [ "$(wc -l < "$STUB_JOIN_FILE.tries")" -gt "${STUB_JOIN_FAILS:-0}" ] || exit 4
+    exit "${STUB_JOIN_EXIT:-0}" ;;
 esac
 exit 0
 """
 
 
-def run(route, invite_text="INVITE-XYZ", net_wait="1", join_exit="0"):
+def run(route, invite_text="INVITE-XYZ", net_wait="1", join_exit="0", join_fails="0", join_time="2"):
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         bin_dir = d / "bin"
@@ -53,6 +55,9 @@ def run(route, invite_text="INVITE-XYZ", net_wait="1", join_exit="0"):
             "STUB_LOG": str(d / "log"),
             "STUB_JOIN_FILE": str(d / "joined"),
             "STUB_JOIN_EXIT": join_exit,
+            "STUB_JOIN_FAILS": join_fails,
+            "TETRONOS_JOIN_TIME": join_time,
+            "TETRONOS_JOIN_PAUSE": "1",
         }
         p = subprocess.run(["sh", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=60)
         joined = (d / "joined").read_text() if (d / "joined").exists() else None
@@ -80,9 +85,22 @@ class FirstBoot(unittest.TestCase):
         self.assertFalse(invite_left)
 
     def test_failed_join_is_reported_and_invite_still_deleted(self):
-        p, _, _, invite_left, _ = run(ROUTE_UP, join_exit="3")
-        self.assertIn("join: failed", p.stdout)
+        p, _, log, invite_left, stamp = run(ROUTE_UP, join_exit="3")
+        self.assertIn("join: failed (exit 3, 2 tries)", p.stdout)
+        self.assertEqual(log.count("join "), 2)
         self.assertFalse(invite_left)
+        self.assertTrue(stamp)
+
+    def test_join_is_tried_again(self):
+        p, joined, _, invite_left, _ = run(ROUTE_UP, join_fails="2", join_time="9")
+        self.assertIn("join: ok (try 3)", p.stdout)
+        self.assertNotIn("failed", p.stdout)
+        self.assertEqual(joined, "INVITE-XYZ")
+        self.assertFalse(invite_left)
+
+    def test_stamp_comes_last(self):
+        text = SCRIPT.read_text()
+        self.assertGreater(text.index(': > "$stamp"'), text.index('rm -f "$invite"'))
 
     def test_no_invite_means_no_join(self):
         p, joined, log, _, _ = run(ROUTE_UP, invite_text=None)
