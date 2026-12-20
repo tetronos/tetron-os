@@ -141,7 +141,7 @@
   <p class="eyebrow">Download</p>
   <h2>Debian flavor: Server and Desktop beta.</h2>
   <p class="lede">Server is the main edition: the console desktop, the tetron mesh, the app store and drive mounting, small enough for any machine; add apps from the store. Desktop is Server plus all firmware, sound, Bluetooth, the web browser tetron-ladybird and the app collections, for a laptop that should just work. Both boot a live system from a USB stick or in a VM, and the boot menu entry "Install TetronOS" installs to a disk. Tested on BIOS and UEFI.</p>
-  <a class="btn" href="https://github.com/tetronos/tetron-os/releases/tag/v0.16.1">Download Server v0.16.1</a><a class="btn ghost" href="https://github.com/tetronos/tetron-os/releases/tag/v0.16.0">Download Desktop v0.16.0</a><a class="btn ghost" href="https://github.com/tetronos/tetron-os/releases">All releases</a>
+  <a class="btn" href="https://github.com/tetronos/tetron-os/releases/tag/v0.16.2">Download Server or Desktop v0.16.2</a><a class="btn ghost" href="https://github.com/tetronos/tetron-os/releases">All releases</a>
   <div class="two">
     <div><h3>Check it</h3><pre># the .sha256 file sits next to the ISO
 sha256sum -c tetronos-server-*-amd64.iso.sha256
@@ -157,13 +157,13 @@ sudo dd if=tetronos-server-VERSION-amd64.iso \
 <section id="install"><div class="wrap">
   <p class="eyebrow">Installer</p>
   <h2>From the live system to your disk.</h2>
-  <p class="lede">Start the ISO and choose "Install TetronOS" in the boot menu. The installer copies the live system to a disk, needs no network, and starts on BIOS and UEFI machines.</p>
+  <p class="lede">Start the ISO, look around, and open "Install TetronOS" on the desktop. Or choose it in the boot menu. The installer copies the live system to a disk, needs no network, and works on BIOS and UEFI machines. Step by step: <a href="https://github.com/tetronos/tetronos-install/blob/main/docs/HOWTO_TetronOS_install_to_disk_with_the_installer_screen_or_remotely.md">install howto</a>.</p>
   <div class="grid">
-    <div class="win"><div class="bar"><i></i><i></i><i></i>screen</div><div class="body"><h3>With questions</h3><p>Full screen, with the keyboard: choose the disk, the user, the password and the host name. A tetron invite is optional: the new system then joins your mesh at its first start.</p></div></div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i>screen</div><div class="body"><h3>With questions</h3><p>Full screen, with the keyboard: choose the disk, the user, the password and the host name. The Wi-Fi of the live system goes along. A tetron invite is optional: the new system then joins your mesh at its first start.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>command</div><div class="body"><h3>With one command</h3><p>The same engine without questions, in a terminal of the live system: <code>sudo tetronos-install --user NAME DISK</code>. All options are in <code>tetronos-install --help</code>.</p></div></div>
-    <div class="win"><div class="bar"><i></i><i></i><i></i>remote</div><div class="body"><h3>With nobody there</h3><p>New in Server 0.16.1. Your computer starts the machine over the network, the answers come from a file, and it ends when the new system answers over SSH.</p></div></div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i>remote</div><div class="body"><h3>With nobody there</h3><p>Your computer starts the machine over the network, the answers come from a file, and it ends when the new system answers over SSH.</p></div></div>
   </div>
-  <div class="warnbox"><b>The whole disk is erased.</b> There is no dual boot yet. Check the model and the size of the disk before you confirm.</div>
+  <div class="warnbox"><b>The whole disk is erased.</b> There is no dual boot yet. Before that, the installer shows what is on the disk and checks the disk and the install medium. You confirm by typing the name of the disk.</div>
   <h3 id="remote-install" style="margin:2.2rem 0 .4rem">Remote install</h3>
   <p style="margin:0">For machines with Intel AMT (vPro), started by <a href="https://tetronos.github.io/tetron-amttui/">tetron-amttui</a>, or any other machine that can start from a virtual CD:</p>
   <div class="two" style="margin-top:1rem">
@@ -190,7 +190,7 @@ invite = "..."</pre></div>
 # erases the disk and installs
 # restarts, waits for SSH</pre></div>
   </div>
-  <p class="sub">If the answers, the disk or the download are wrong, the disk stays as it was. Tested in QEMU and on an Intel NUC 13 Pro, where it took 12 minutes. It needs the Server ISO 0.16.1 or newer. Step by step: <a href="https://tetronos.github.io/tetron-amttui/howto.html#unattended">remote install howto</a>. Source: <a href="https://github.com/tetronos/tetronos-install">tetronos-install</a>.</p>
+  <p class="sub">If the answers, the disk or the download are wrong, the disk stays as it was. Tested in QEMU and on an Intel NUC 13 Pro, where it took 12 minutes. It works with both editions. Step by step: <a href="https://tetronos.github.io/tetron-amttui/howto.html#unattended">remote install howto</a>. Source: <a href="https://github.com/tetronos/tetronos-install">tetronos-install</a>.</p>
 </div></section>
 
 <section id="logins"><div class="wrap">
