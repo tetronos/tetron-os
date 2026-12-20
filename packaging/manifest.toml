@@ -82,8 +82,8 @@ revision = "1"
 arch = "all"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.19.1/tetron-wm-essentials_0.15.20-1_all.deb"
-sha256_url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.19.1/tetron-wm-essentials_0.15.20-1_all.deb.sha256"
+url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.10.1/tetron-wm-essentials_0.15.20-1_all.deb"
+sha256_url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.10.1/tetron-wm-essentials_0.15.20-1_all.deb.sha256"
 
 [[package]]
 name = "tetron-wm-recommended"
@@ -93,8 +93,8 @@ revision = "1"
 arch = "all"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.19.1/tetron-wm-recommended_0.15.20-1_all.deb"
-sha256_url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.19.1/tetron-wm-recommended_0.15.20-1_all.deb.sha256"
+url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.10.1/tetron-wm-recommended_0.15.20-1_all.deb"
+sha256_url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.10.1/tetron-wm-recommended_0.15.20-1_all.deb.sha256"
 
 [[package]]
 name = "tetron-wm-extras"
@@ -104,8 +104,8 @@ revision = "1"
 arch = "all"
 
 [package.source]
-url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.19.1/tetron-wm-extras_0.15.20-1_all.deb"
-sha256_url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.19.1/tetron-wm-extras_0.15.20-1_all.deb.sha256"
+url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.10.1/tetron-wm-extras_0.15.20-1_all.deb"
+sha256_url = "https://github.com/tetronos/tetron-appstore/releases/download/catalog-2026.12.10.1/tetron-wm-extras_0.15.20-1_all.deb.sha256"
 
 [[package]]
 name = "tetron-appstore"
