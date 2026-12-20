@@ -1,0 +1,30 @@
+#!/bin/sh
+
+. /usr/lib/live/config.sh
+
+# live-config component: the installer as an icon on the desktop and in the
+# launcher of the live system. The file is made when the live system starts and
+# not shipped at its place, because tetronos-cloud owns that path, and so that
+# the system that gets installed never has it.
+
+Init ()
+{
+	if component_was_executed "tetronos-install-icon"
+	then
+		exit 0
+	fi
+	echo -n " tetronos-install-icon"
+}
+
+Config ()
+{
+	if [ ! -e /etc/tetron-wm/config.toml ]
+	then
+		mkdir -p /etc/tetron-wm
+		cp /usr/share/tetronos/live/tetron-wm.toml /etc/tetron-wm/config.toml
+	fi
+	touch /var/lib/live/config/tetronos-install-icon
+}
+
+Init
+Config
