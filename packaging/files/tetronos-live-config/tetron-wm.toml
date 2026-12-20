@@ -1,5 +1,5 @@
 # TetronOS live system: the installer as an icon on the desktop and in the launcher.
-# Part of tetronos-live-config, which the installer removes from the installed system.
+# Copied to /etc/tetron-wm/config.toml when the live system starts (0032-tetronos-install-icon).
 [[desktop_pins]]
 name = "Install TetronOS"
 command = "/usr/sbin/tetronos-install-tui"

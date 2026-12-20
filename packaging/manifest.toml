@@ -716,7 +716,7 @@ mode = "0644"
 name = "tetronos-live-config"
 kind = "local"
 version = "0.15.0"
-revision = "11"
+revision = "12"
 arch = "all"
 section = "admin"
 description = "TetronOS live medium: vtium console with autologin to tetron-wm"
@@ -743,8 +743,13 @@ mode = "0644"
 
 [[package.files]]
 src = "files/tetronos-live-config/tetron-wm.toml"
-dst = "etc/tetron-wm/config.toml"
+dst = "usr/share/tetronos/live/tetron-wm.toml"
 mode = "0644"
+
+[[package.files]]
+src = "files/tetronos-live-config/0032-tetronos-install-icon"
+dst = "usr/lib/live/config/0032-tetronos-install-icon"
+mode = "0755"
 
 [[package.files]]
 src = "files/tetronos-live-config/tetronos-live-leave.service"
