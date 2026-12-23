@@ -269,7 +269,7 @@ invite = "..."</pre></div>
   <ul class="limits">
     <li><b>Plain packages.</b> Every TetronOS part is a <code>.deb</code> in a signed apt repository; <code>apt upgrade</code> updates the system and the suite together.</li>
     <li><b>Run your own build.</b> Clone a project, change it (by hand or with an AI assistant), build it and run it in place of the packaged one; the package stays installed and switching back is one command. tetron-wm supports this today.</li>
-    <li><b>Open source.</b> The image recipe, the packages and every suite project are public on GitHub. Build the ISO yourself with one <code>make</code>.</li>
+    <li><b>Open source.</b> The image recipe, the packages and every suite project are public on GitHub. The ISOs are ready to download; if you want to build your own, there is a <a href="https://github.com/tetronos/tetron-os/blob/main/docs/HOWTO_TetronOS_roll_your_own_iso_server_and_desktop.md">howto</a>.</li>
     <li><b>Your network.</b> tetron connects your machines peer to peer. No account, no cloud service in the middle.</li>
   </ul>
   <p class="sub">Repository signing key: <code>86DF C7BD 5781 D4C5 0542 F76D 73F9 AF0F B662 5946</code></p>
@@ -279,9 +279,9 @@ invite = "..."</pre></div>
   <p class="eyebrow">Get it</p>
   <h2>Four ways, today.</h2>
   <div class="grid">
+    <div class="win"><div class="bar"><i></i><i></i><i></i>iso</div><div class="body"><h3>Download the ISO</h3><p>Ready to boot, for amd64: <a href="https://github.com/tetronos/tetron-os/releases/download/v0.16.3/tetronos-server-v0.16.3-amd64.iso">Server</a> (504 MB) or <a href="https://github.com/tetronos/tetron-os/releases/download/v0.16.3/tetronos-desktop-v0.16.3-amd64.iso">Desktop</a> (1.5 GB). <a href="#download">Check it and write it to USB</a>, start it, and install from there.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>installer</div><div class="body"><h3>The suite on your system</h3><p>On Debian, Ubuntu, other Linux or macOS: the installer asks for tetron or tetron-wm and sets it up.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>apt</div><div class="body"><h3>The apt repository</h3><p>Debian 12+ and Ubuntu 22.04+, amd64 and arm64: every suite and TetronOS package, upgraded by <code>apt upgrade</code>. <a href="https://tetronos.github.io/apt/">tetronos apt</a>.</p></div></div>
-    <div class="win"><div class="bar"><i></i><i></i><i></i>make iso</div><div class="body"><h3>Build the ISO</h3><p>Clone <a href="https://github.com/tetronos/tetron-os">tetron-os</a>, then <code>make vm-create</code> once and <code>make iso EDITION=desktop</code>. Builds in a Debian 13 VM, or a container with <code>RUNNER=docker</code>.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>nix</div><div class="body"><h3>Nix and NixOS</h3><p>Any Linux with Nix, or NixOS: each part is a package and a module of the <a href="https://tetronos.github.io/tetron-nixos/">tetron-nixos</a> flake. <a href="https://tetronos.github.io/tetron-nixos/install.html">Install guide</a>.</p></div></div>
   </div>
   <div class="install" style="margin-top:1.6rem"><span class="p">$</span><code id="cmd">curl -fsSL https://tetronos.github.io/install.sh | bash</code><button class="copy" id="copy" type="button">copy</button></div>
