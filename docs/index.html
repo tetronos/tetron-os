@@ -265,11 +265,11 @@ invite = "..."</pre></div>
 <section id="yours"><div class="wrap">
   <p class="eyebrow">Yours</p>
   <h2>You control the device, not the vendor.</h2>
-  <p class="lede">TetronOS is Debian plus a handful of small, readable packages. Nothing is hidden in an image.</p>
+  <p class="lede">TetronOS is Debian plus a handful of small packages.</p>
   <ul class="limits">
     <li><b>Plain packages.</b> Every TetronOS part is a <code>.deb</code> in a signed apt repository; <code>apt upgrade</code> updates the system and the suite together.</li>
-    <li><b>Run your own build.</b> Clone a project, change it (by hand or with an AI assistant), build it and run it in place of the packaged one; the package stays installed and switching back is one command. tetron-wm supports this today.</li>
-    <li><b>Open source.</b> The image recipe, the packages and every suite project are public on GitHub. The ISOs are ready to download; if you want to build your own, there is a <a href="https://github.com/tetronos/tetron-os/blob/main/docs/HOWTO_TetronOS_roll_your_own_iso_server_and_desktop.md">howto</a>.</li>
+    <li><b>Run your own build.</b> Clone a project, change it (by hand or with an AI assistant), build it and run it in place of the packaged one. This works for every part whose source is public.</li>
+    <li><b>Open source, with two exceptions.</b> The image recipe, the packaging and the other suite projects are public on GitHub. The desktop, tetron-wm, is a closed source binary, free for noncommercial use (<a href="https://github.com/tetronos/tetron-wm#license">license</a>); a company needs a separate license to use TetronOS with it. The Android app, tetron-mobile, is closed source too. The ISOs are ready to download; if you want to build your own, there is a <a href="https://github.com/tetronos/tetron-os/blob/main/docs/HOWTO_TetronOS_roll_your_own_iso_server_and_desktop.md">howto</a>.</li>
     <li><b>Your network.</b> tetron connects your machines peer to peer. No account, no cloud service in the middle.</li>
   </ul>
   <p class="sub">Repository signing key: <code>86DF C7BD 5781 D4C5 0542 F76D 73F9 AF0F B662 5946</code></p>
