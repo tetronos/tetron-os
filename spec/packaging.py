@@ -257,7 +257,8 @@ class PackagingConsumesReleaseDebs(Requirement):
 class SuiteDebsFromReleases(Requirement):
     """The manifest takes tetron, tetron-tui, tetron-wm, tetron-wm-desktop,
     tetron-wm-essentials, tetron-wm-recommended, tetron-wm-extras,
-    tetron-browser, tetron-ladybird, tetron-appstore, tetron-stt and tetron-aimode from their published
+    tetron-browser, tetron-ladybird, tetron-appstore, tetron-stt, tetron-aimode,
+    casttui, tetron-bmctui and tetron-amttui from their published
     release debs,
     all at the same tetron minor. The four tetron-wm set packages are
     Architecture: all metapackages; packaging/tests installs them without
@@ -500,8 +501,10 @@ class TetronosDesktopMeta(Requirement):
     Ladybird based terminal browser, >= 0.15.3; USER 2026-11-30: it replaces
     tetron-browser, which is no longer part of the Desktop edition and stays
     in the Store),
-    tetron-appstore and tetron-stt (>= 0.15.1). casttui is not part of it: a separate
-    install (Settings > Cast installs it), since not every user has a Chromecast.
+    tetron-appstore and tetron-stt (>= 0.15.1), and the rest of the tetron
+    app suite, so the image shows what the suite offers: casttui (casting),
+    tetron-bmctui (server management controllers) and tetron-amttui (Intel
+    AMT), each >= 0.16.0.
     Installing
     it on a server with apt (Recommends on) also brings the tools and apps
     of the three tetron-wm sets."""
