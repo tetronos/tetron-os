@@ -141,7 +141,7 @@
   <p class="eyebrow">Download</p>
   <h2>Debian flavor: Server and Desktop beta.</h2>
   <p class="lede">Server is the main edition: the console desktop, the tetron mesh, the app store and drive mounting, small enough for any machine; add apps from the store. Desktop is Server plus all firmware, sound, Bluetooth, the web browser tetron-ladybird and the app collections, for a laptop that should just work. Both boot a live system from a USB stick or in a VM, and the boot menu entry "Install TetronOS" installs to a disk. Tested on BIOS and UEFI.</p>
-  <a class="btn" href="https://github.com/tetronos/tetron-os/releases/tag/v0.16.3">Download Server or Desktop v0.16.3</a><a class="btn ghost" href="https://github.com/tetronos/tetron-os/releases">All releases</a>
+  <a class="btn" href="https://github.com/tetronos/tetron-os/releases/tag/v0.16.4">Download Server or Desktop v0.16.4</a><a class="btn ghost" href="https://github.com/tetronos/tetron-os/releases">All releases</a>
   <div class="two">
     <div><h3>Check it</h3><pre># the .sha256 file sits next to the ISO
 sha256sum -c tetronos-server-*-amd64.iso.sha256
@@ -257,7 +257,7 @@ invite = "..."</pre></div>
   <div class="tablewrap"><table class="cmp">
     <tr><th>Edition</th><th>For</th><th>What it adds</th><th>ISO size</th></tr>
     <tr><td>Server<br><code>tetronos-server</code></td><td>headless machines, VMs, ssh</td><td class="us">the core (tetron, tetron-tui, tetron-wm, NetworkManager, VTium with kmscon as fallback), an SSH server, python3 with python3-apt so Ansible can manage it, sudo, less, nano, mc and cron, time sync, zram swap, earlyoom and the nftables and ufw firewall tools (off until enabled)</td><td>under 1 GB</td></tr>
-    <tr><td>Desktop<br><code>tetronos-desktop</code></td><td>laptops and desktops</td><td class="us">everything in Server, plus wifi, sound, Bluetooth, backlight and battery tools, microcode, tetron-ladybird (the web browser) and the essentials and recommended app collections</td><td>under 2 GB with all firmware</td></tr>
+    <tr><td>Desktop<br><code>tetronos-desktop</code></td><td>laptops and desktops</td><td class="us">everything in Server, plus wifi, sound, Bluetooth, backlight and battery tools, microcode, tetron-ladybird (the web browser), casttui (Chromecast), tetron-bmctui and tetron-amttui (remote control of servers and PCs) and the essentials and recommended app collections</td><td>under 2 GB with all firmware</td></tr>
   </table></div>
   <p class="sub">Also in the repository: <code>tetronos-suite</code>, the core plus the recommended collection, the tetron web dashboard and its message board. Minimal and Full editions are planned.</p>
 </div></section>
@@ -279,7 +279,7 @@ invite = "..."</pre></div>
   <p class="eyebrow">Get it</p>
   <h2>Four ways, today.</h2>
   <div class="grid">
-    <div class="win"><div class="bar"><i></i><i></i><i></i>iso</div><div class="body"><h3>Download the ISO</h3><p>Ready to boot, for amd64: <a href="https://github.com/tetronos/tetron-os/releases/download/v0.16.3/tetronos-server-v0.16.3-amd64.iso">Server</a> (504 MB) or <a href="https://github.com/tetronos/tetron-os/releases/download/v0.16.3/tetronos-desktop-v0.16.3-amd64.iso">Desktop</a> (1.5 GB). <a href="#download">Check it and write it to USB</a>, start it, and install from there.</p></div></div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i>iso</div><div class="body"><h3>Download the ISO</h3><p>Ready to boot, for amd64: <a href="https://github.com/tetronos/tetron-os/releases/download/v0.16.4/tetronos-server-v0.16.4-amd64.iso">Server</a> (504 MB) or <a href="https://github.com/tetronos/tetron-os/releases/download/v0.16.4/tetronos-desktop-v0.16.4-amd64.iso">Desktop</a> (1.5 GB). <a href="#download">Check it and write it to USB</a>, start it, and install from there.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>installer</div><div class="body"><h3>The suite on your system</h3><p>On Debian, Ubuntu, other Linux or macOS: the installer asks for tetron or tetron-wm and sets it up.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>apt</div><div class="body"><h3>The apt repository</h3><p>Debian 12+ and Ubuntu 22.04+, amd64 and arm64: every suite and TetronOS package, upgraded by <code>apt upgrade</code>. <a href="https://tetronos.github.io/apt/">tetronos apt</a>.</p></div></div>
     <div class="win"><div class="bar"><i></i><i></i><i></i>nix</div><div class="body"><h3>Nix and NixOS</h3><p>Any Linux with Nix, or NixOS: each part is a package and a module of the <a href="https://tetronos.github.io/tetron-nixos/">tetron-nixos</a> flake. <a href="https://tetronos.github.io/tetron-nixos/install.html">Install guide</a>.</p></div></div>
