@@ -258,9 +258,9 @@ class SuiteDebsFromReleases(Requirement):
     """The manifest takes tetron, tetron-tui, tetron-wm, tetron-wm-desktop,
     tetron-wm-essentials, tetron-wm-recommended, tetron-wm-extras,
     tetron-browser, tetron-ladybird, tetron-appstore, tetron-stt, tetron-aimode,
-    casttui, tetron-bmctui and tetron-amttui from their published
-    release debs,
-    all at the same tetron minor. The four tetron-wm set packages are
+    casttui, tetron-bmctui, tetron-amttui and tetron-netboot from their
+    published release debs, all at the same tetron minor except
+    tetron-netboot, which has its own version. The four tetron-wm set packages are
     Architecture: all metapackages; packaging/tests installs them without
     Recommends. For test builds only, build.py --local-debs DIR (make
     LOCAL_DEBS=DIR) takes a deb of the same file name from DIR instead of
@@ -504,7 +504,8 @@ class TetronosDesktopMeta(Requirement):
     tetron-appstore and tetron-stt (>= 0.15.1), and the rest of the tetron
     app suite, so the image shows what the suite offers: casttui (casting),
     tetron-bmctui (server management controllers) and tetron-amttui (Intel
-    AMT), each >= 0.16.0.
+    AMT), each >= 0.16.0, and tetron-netboot (>= 0.1.0), which makes the
+    small boot ISOs the last two start machines from.
     Installing
     it on a server with apt (Recommends on) also brings the tools and apps
     of the three tetron-wm sets."""
