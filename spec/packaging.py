@@ -162,7 +162,7 @@ class PackagingManifest(Requirement):
 
 
 class PackagingArchiveTrees(Requirement):
-    """A release package whose asset is a zip archive lists [[package.trees]]
+    """A release package whose asset is a zip or tar archive lists [[package.trees]]
     entries: src is a directory inside the archive, dst a directory in the
     package. packaging/build.py copies every regular file under src to dst,
     mode 0755 when the archive marks it executable, else 0644. It aborts
@@ -191,6 +191,15 @@ class NerdFontSymbolsPackage(Requirement):
     upstream version is in the source URL. kind = "release" packages are
     tetronos-built, so the release workflow attaches them with kind local
     and meta, and the tetronos apt repo serves them."""
+
+
+class UpstreamAppPackages(Requirement):
+    """caligula (GPL-3) and dfdu (MIT), kind = "release", amd64, are upstream
+    binaries that no distribution packages and whose releases have no .deb of
+    the terminal program. Each is the unchanged release file, pinned with a
+    sha256 in the manifest, under its upstream name and version. caligula's
+    description names the source of exactly that version, as its license asks;
+    dfdu brings its man pages and its LICENSE. An update is a new pin."""
 
 
 class TetronBrowserDeb(Requirement):
@@ -505,7 +514,9 @@ class TetronosDesktopMeta(Requirement):
     app suite, so the image shows what the suite offers: casttui (casting),
     tetron-bmctui (server management controllers) and tetron-amttui (Intel
     AMT), each >= 0.16.0, and tetron-netboot (>= 0.1.0), which makes the
-    small boot ISOs the last two start machines from.
+    small boot ISOs the last two start machines from. Two upstream apps are
+    part of it too: dfdu (what fills the disk) and caligula (writes an ISO to
+    a USB stick), see UpstreamAppPackages.
     Installing
     it on a server with apt (Recommends on) also brings the tools and apps
     of the three tetron-wm sets."""

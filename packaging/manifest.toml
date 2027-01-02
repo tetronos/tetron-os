@@ -236,6 +236,74 @@ sha256_url = "https://github.com/tetronos/tetron-netboot/releases/download/v0.1.
 arm64_url = "https://github.com/tetronos/tetron-netboot/releases/download/v0.1.0/tetron-netboot_0.1.0-1_arm64.deb"
 arm64_sha256_url = "https://github.com/tetronos/tetron-netboot/releases/download/v0.1.0/tetron-netboot_0.1.0-1_arm64.deb.sha256"
 
+# Upstream binaries that no distribution packages: pinned, and packaged here.
+[[package]]
+name = "caligula"
+kind = "release"
+version = "0.5.0"
+revision = "1"
+arch = "amd64"
+section = "admin"
+description = "Terminal app that writes disk images to USB sticks"
+long_description = """
+Caligula writes an ISO or a compressed disk image to a USB stick or card. It
+lists the attached disks with size and model, asks before it writes, and
+checks the copy afterwards.
+
+This is the unchanged upstream binary. Its source is the tag v0.5.0 of
+https://github.com/ifd3f/caligula
+"""
+license = "GPL-3"
+homepage = "https://github.com/ifd3f/caligula"
+smoke = "caligula --version"
+
+[package.source]
+url = "https://github.com/ifd3f/caligula/releases/download/v0.5.0/caligula-x86_64-linux"
+sha256 = "470da9381d2ac44bbd54485ac8c8afcc23fd2aecbce98cd1aba815d1ef5ed3ed"
+
+[[package.files]]
+src = "asset"
+dst = "usr/bin/caligula"
+mode = "0755"
+
+[[package]]
+name = "dfdu"
+kind = "release"
+version = "0.6.4"
+revision = "1"
+arch = "amd64"
+section = "utils"
+description = "Disk usage browser for the terminal"
+long_description = """
+Shows what fills a disk: browse, sort and delete, see what the space is made
+of (caches, build output, containers), and get a list of what is safe to
+remove.
+
+This is the unchanged upstream binary.
+"""
+license = "MIT"
+homepage = "https://github.com/jordond/dfdu"
+smoke = "dfdu --version"
+
+[package.source]
+url = "https://github.com/jordond/dfdu/releases/download/v0.6.4/dfdu-x86_64-unknown-linux-musl.tar.xz"
+sha256 = "bac11646aa8c576c3609d9d9ea30e8bf9c7f70a76f2ecaa31e617e836f4de766"
+
+[[package.trees]]
+src = "dfdu-x86_64-unknown-linux-musl"
+dst = "usr/bin"
+include = ["dfdu"]
+
+[[package.trees]]
+src = "dfdu-x86_64-unknown-linux-musl/man"
+dst = "usr/share/man/man1"
+include = ["*.1"]
+
+[[package.trees]]
+src = "dfdu-x86_64-unknown-linux-musl"
+dst = "usr/share/doc/dfdu"
+include = ["LICENSE"]
+
 [[package]]
 name = "kmscon"
 kind = "source"
@@ -694,7 +762,8 @@ tetron-wm with the tools its features use and the Essentials and
 Recommended app sets (tetron-wm-essentials, tetron-wm-recommended), the
 web browser tetron-ladybird, the app store, tetron-stt (speech to text; its models download
 on first use), casttui (casting), tetron-bmctui (server management controllers),
-tetron-amttui (Intel AMT) and tetron-netboot (small boot ISOs for both).
+tetron-amttui (Intel AMT), tetron-netboot (small boot ISOs for both), dfdu
+(what fills the disk) and caligula (writes an ISO to a USB stick).
 The SSH server is installed; a fresh Desktop install leaves it off.
 """
 depends = ["tetronos-server (>= 0.15.0-6)", "tetronos-server (<< 0.16)", "tetronos-desktop-config (>= 0.15.0-3)", "tetronos-desktop-config (<< 0.16)",
@@ -703,7 +772,8 @@ depends = ["tetronos-server (>= 0.15.0-6)", "tetronos-server (<< 0.16)", "tetron
            "pipewire", "pipewire-alsa",
            "pipewire-pulse", "wireplumber", "alsa-utils", "bluez", "brightnessctl",
            "upower", "rtkit", "intel-microcode", "amd64-microcode", "tetron-ladybird (>= 0.15.3)", "tetron-appstore (>= 0.15.5)", "tetron-stt (>= 0.15.1)",
-           "casttui (>= 0.16.0)", "tetron-bmctui (>= 0.16.0)", "tetron-amttui (>= 0.16.0)", "tetron-netboot (>= 0.1.0)"]
+           "casttui (>= 0.16.0)", "tetron-bmctui (>= 0.16.0)", "tetron-amttui (>= 0.16.0)", "tetron-netboot (>= 0.1.0)",
+           "dfdu (>= 0.6.4)", "dfdu (<< 0.7)", "caligula (>= 0.5.0)", "caligula (<< 0.6)"]
 
 [[package]]
 name = "tetronos-suite"
