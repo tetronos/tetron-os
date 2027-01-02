@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import tomllib
@@ -211,38 +212,48 @@ def build_source(pkg: dict, out: Path) -> Path:
     return target
 
 
+def archive_members(archive: Path):
+    """(name, mode, kind, open) of each entry of a zip or tar archive; kind is "dir", "file" or "other"."""
+    import stat
+    if zipfile.is_zipfile(archive):
+        with zipfile.ZipFile(archive) as z:
+            for zi in z.infolist():
+                mode = zi.external_attr >> 16
+                odd = stat.S_ISLNK(mode) or (mode and not stat.S_ISREG(mode))
+                yield zi.filename, mode, "dir" if zi.is_dir() else "other" if odd else "file", lambda zi=zi: z.open(zi)
+    else:
+        with tarfile.open(archive) as t:
+            for ti in t:
+                yield ti.name, ti.mode, "dir" if ti.isdir() else "file" if ti.isreg() else "other", lambda ti=ti: t.extractfile(ti)
+
+
 def extract_trees(pkg: dict, archive: Path, stage: Path) -> None:
-    """Copy each [[package.trees]] src directory of a zip asset to its dst:
+    """Copy each [[package.trees]] src directory of a zip or tar asset to its dst:
     regular files only, 0755 if executable in the archive, else 0644.
     src "" is the archive root; include (globs on the path below src) limits
     the copy to matching files."""
     from fnmatch import fnmatchcase
-    import stat
-    with zipfile.ZipFile(archive) as z:
-        for t in pkg.get("trees", []):
-            prefix = t["src"].strip("/") + "/" if t["src"].strip("/") else ""
-            include = t.get("include", [])
-            n = 0
-            for zi in z.infolist():
-                name = zi.filename
-                parts = Path(name).parts
-                if name.startswith("/") or ".." in parts:
-                    die(f"{pkg['name']}: unsafe path in archive: {name}")
-                if not name.startswith(prefix) or zi.is_dir():
-                    continue
-                if include and not any(fnmatchcase(name[len(prefix):], g) for g in include):
-                    continue
-                mode = zi.external_attr >> 16
-                if stat.S_ISLNK(mode) or (mode and not stat.S_ISREG(mode)):
-                    die(f"{pkg['name']}: not a regular file in archive: {name}")
-                dst = stage / t["dst"] / name[len(prefix):]
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                with z.open(zi) as src, dst.open("wb") as f:
-                    shutil.copyfileobj(src, f)
-                dst.chmod(0o755 if mode & 0o111 else 0o644)
-                n += 1
-            if not n:
-                die(f"{pkg['name']}: no files under {prefix or 'the root'} in {archive.name}")
+    for t in pkg.get("trees", []):
+        prefix = t["src"].strip("/") + "/" if t["src"].strip("/") else ""
+        include = t.get("include", [])
+        n = 0
+        for name, mode, kind, open_member in archive_members(archive):
+            if name.startswith("/") or ".." in Path(name).parts:
+                die(f"{pkg['name']}: unsafe path in archive: {name}")
+            if not name.startswith(prefix) or kind == "dir":
+                continue
+            if include and not any(fnmatchcase(name[len(prefix):], g) for g in include):
+                continue
+            if kind != "file":
+                die(f"{pkg['name']}: not a regular file in archive: {name}")
+            dst = stage / t["dst"] / name[len(prefix):]
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            with open_member() as src, dst.open("wb") as f:
+                shutil.copyfileobj(src, f)
+            dst.chmod(0o755 if mode & 0o111 else 0o644)
+            n += 1
+        if not n:
+            die(f"{pkg['name']}: no files under {prefix or 'the root'} in {archive.name}")
 
 
 def build_one(pkg: dict, top: dict, out: Path, epoch: int) -> Path:

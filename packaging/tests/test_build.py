@@ -181,17 +181,33 @@ def make_zip(path, members):
             z.writestr(zi, data)
 
 
+def make_tar(path, members):
+    """The members of make_zip as a .tar.xz."""
+    import io, tarfile
+    with tarfile.open(path, "w:xz") as t:
+        for name, mode, data in members:
+            ti = tarfile.TarInfo(name)
+            if mode == "link":
+                ti.type, ti.linkname = tarfile.SYMTYPE, data
+                t.addfile(ti)
+            else:
+                ti.mode, ti.size = mode, len(data)
+                t.addfile(ti, io.BytesIO(data.encode()))
+
+
 TREE_PKG = {"name": "carbonyl", "version": "0.0.3", "revision": "1", "arch": "amd64",
             "description": "test", "license": "BSD-3-Clause",
             "trees": [{"src": "carbonyl-0.0.3", "dst": "usr/lib/carbonyl"}]}
 
 
 class ArchiveTrees(unittest.TestCase):
+    make = staticmethod(make_zip)
+
     def stage(self, members):
         import tempfile
         td = tempfile.mkdtemp()
-        z = Path(td) / "a.zip"
-        make_zip(z, members)
+        z = Path(td) / "a.archive"
+        self.make(z, members)
         st = Path(td) / "stage"
         build.extract_trees(TREE_PKG, z, st)
         return st
@@ -221,6 +237,11 @@ class ArchiveTrees(unittest.TestCase):
     def test_empty_src_aborts(self):
         with self.assertRaises(SystemExit):
             self.stage([("other/a", 0o644, "x")])
+
+
+class TarTrees(ArchiveTrees):
+    """The same rules for a tar archive."""
+    make = staticmethod(make_tar)
 
 
 ROOT_PKG = {"name": "font", "version": "1", "revision": "1", "arch": "all",
